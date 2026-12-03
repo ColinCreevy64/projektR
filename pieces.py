@@ -13,13 +13,13 @@ class Piece:
         return False
 
     def occupied(self, i, j, board, side):
-
         if not self.valid_position(i, j):
             return 0
         
         if board[8 * i + j] == 0:
             return 0
-        elif board[8 * i + j] > 0:
+
+        elif (board[8 * i + j] > 0 and side > 0) or (board[8 * i + j] < 0 and side < 0):
             return 1
         else:
             return -1
@@ -34,66 +34,52 @@ class Pawn(Piece):
 
     def valid_positions(self, board, check, king):
         self.valid_moves = [0] * 4
-        
-        if self.side == -1:
-            mod_i = 7 - self.i
-            mod_j = 7 - self.j
-        else:
-            mod_i = self.i
-            mod_j = self.j
 
         if not check:
             for i in range(3):
-                if self.valid_position(mod_i-1, mod_j-1+i):
+                if self.valid_position(self.i-self.side*1, self.j+self.side*(-1+i)):
                     self.valid_moves[i] = -1
-            if self.valid_moves[0] and self.occupied(mod_i-1, mod_j-1, board, self.side) == -1:
+            if self.valid_moves[0] and self.occupied(self.i-self.side*1, self.j-self.side*1, board, self.side) == -1:
                 self.valid_moves[0] = 1
-            if self.valid_moves[1] and self.occupied(mod_i-1, mod_j, board, self.side) == 0:
+            if self.valid_moves[1] and self.occupied(self.i-self.side*1, self.j, board, self.side) == 0:
                 self.valid_moves[1] = 1
-            if self.valid_moves[2] and self.occupied(mod_i-1, mod_j+1, board, self.side) == -1:
+            if self.valid_moves[2] and self.occupied(self.i-self.side*1, self.j+self.side*1, board, self.side) == -1:
                 self.valid_moves[2] = 1
 
-            if mod_i == 6:
+            if (self.i == 1 and self.side == -1) or (self.i == 6 and self.side == 1):
                 self.valid_moves[3] = -1
-                if self.occupied(mod_i-1, mod_j, board, self.side) == 0 and self.occupied(mod_i-2, mod_j, board, self.side) == 0:
+                if self.occupied(self.i-self.side*1, self.j, board, self.side) == 0 and self.occupied(self.i-self.side*2, self.j, board, self.side) == 0:
                     self.valid_moves[3] = 1
 
         else:
             for i in range(3):
-                if self.valid_position(mod_i-1, mod_j-1+i):
+                if self.valid_position(self.i-self.side*1, self.j+self.side*(-1+i)):
                     self.valid_moves[i] = -1
-            if self.valid_moves[0] and self.occupied(mod_i-1, mod_j-1, board, self.side) == -1 and ((self.i-(self.side * 1)) * 8 + (self.j-(self.side * 1))) in check:
+            if self.valid_moves[0] and self.occupied(self.i-self.side*1, self.j-self.side*1, board, self.side) == -1 and ((self.i-self.side*1) * 8 + (self.j-(self.side * 1))) in check:
                 self.valid_moves[0] = 1
-            if self.valid_moves[1] and self.occupied(mod_i-1, mod_j, board, self.side) == 0 and ((self.i-(self.side * 1)) * 8 + self.j) in check:
+            if self.valid_moves[1] and self.occupied(self.i-self.side*1, self.j, board, self.side) == 0 and ((self.i-self.side*1) * 8 + self.j) in check:
                 self.valid_moves[1] = 1
-            if self.valid_moves[2] and self.occupied(mod_i-1, mod_j+1, board, self.side) == -1 and ((self.i-(self.side * 1)) * 8 + (self.j+(self.side * 1))) in check:
+            if self.valid_moves[2] and self.occupied(self.i-self.side*1, self.j+self.side*1, board, self.side) == -1 and ((self.i-self.side*1) * 8 + (self.j+(self.side * 1))) in check:
                 self.valid_moves[2] = 1
 
-            if mod_i == 6:
+            if (self.i == 1 and self.side == -1) or (self.i == 6 and self.side == 1):
                 self.valid_moves[3] = -1
-                if self.occupied(mod_i-1, mod_j, board, self.side) == 0 and self.occupied(mod_i-2, mod_j, board, self.side) == 0 and ((self.i-(self.side * 2)) * 8 + self.j) in check:
+                if self.occupied(self.i-self.side*1, self.j, board, self.side) == 0 and self.occupied(self.i-self.side*2, self.j, board, self.side) == 0 and ((self.i-self.side*2) * 8 + self.j) in check:
                     self.valid_moves[3] = 1
 
     def calc_attacking(self, pieces):
         self.attacking = ['x'] * 4
 
-        if self.side == -1:
-            mod_i = 7 - self.i
-            mod_j = 7 - self.j
-        else:
-            mod_i = self.i
-            mod_j = self.j
-
-        position = mod_i * 8 + mod_j
+        position = self.i * 8 + self.j
         for i in range(-1, 2):
             if self.valid_moves[i+1] == 1:
-                self.attacking[i+1] = position - 8 + i
+                self.attacking[i+1] = position - self.side*(8 + i)
             elif self.valid_moves[i+1] == -1:
-                self.attacking[i+1] = -1 * (position - 8 + i)
+                self.attacking[i+1] = -1 * (position - self.side*(8 + i))
         if self.valid_moves[3] == 1:
-            self.attacking[3] = position - 16
+            self.attacking[3] = position - self.side*16
         elif self.valid_moves[3] == -1:
-            self.attacking[3] = -1 * (position - 16)
+            self.attacking[3] = -1 * (position - self.side*16)
 
         check = []
         if self.side == -1:
@@ -113,157 +99,85 @@ class Rook(Piece):
         self.abs = 2
         self.show = 'R'
 
+    def check_side(self, valid_moves, useX, useY, checked, board, king, check):
+        if checked == len(self.valid_moves):
+            return valid_moves, checked
+        
+        # check 
+        increment = 0
+        occ = self.occupied(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1), board, self.side)
+        while self.valid_position(self.i + useX * self.side * (increment+1),  self.j + useY * self.side * (increment+1)) and occ == 0:
+            increment += 1
+            occ = self.occupied(self.i + useX * self.side * (increment+1),  self.j + useY * self.side * (increment+1), board, self.side)
+        increment += 1
+        if self.valid_position(self.i + useX * self.side * increment,  self.j + useY * self.side * increment):
+            if occ == -1:
+                if check:
+                    if ((self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)) in check:
+                        valid_moves[checked + increment] = 1
+                else:
+                    valid_moves[checked + increment] = 1
+            else:
+                if check:
+                    if ((self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)) in check:
+                        valid_moves[checked + increment] = -1
+                else:
+                    valid_moves[checked + increment] = -1
+        if self.valid_position(self.i + useX * self.side * (increment + 1),  self.j + useY * self.side * (increment + 1)):
+            if self.i + useX * self.side * increment == king.i and  self.j + useY * self.side * increment == king.j:
+                valid_moves[checked + increment + 1] = 1        # summnjivo
+        if useX:              
+            for i in range(self.i - useX * self.side * increment, self.i, -1 * useX * self.side):      
+                if check:
+                    if ((self.i - self.side * increment) * 8 + self.j) in check:
+                        valid_moves[checked + i] = 1
+                else:
+                    valid_moves[checked + i] = 1                    
+            if useX == -1:
+                if self.side == 1:
+                    checked += self.i
+                else:
+                    checked += 7 - self.i
+            else:
+                if self.side == 1:
+                    checked += 7 - self.i
+                else:
+                    checkde += self.i
+
+        elif useY:              
+            for i in range(self.j - useY * self.side * increment, self.j, -1 * useY * self.side):
+                if check:
+                    if (self.i * 8 + (self.j - self.side * increment)) in check:
+                        valid_moves[checked + i] = 1
+                else:
+                    valid_moves[checked + i] = 1
+            if useY == -1:
+                if self.side == 1:
+                    checked += self.j
+                else:
+                    checked += 7 - self.j
+            else:
+                if self.side == 1:
+                    checked += 7 - self.j
+                else:
+                    checked += self.j                
+
+        return valid_moves, checked
+
     def valid_positions_public(self, board, check, king):
         valid_moves = [0] * 14
-        
-        if self.side == -1:
-            mod_i = 7 - self.i
-            mod_j = 7 - self.j
-        else:
-            mod_i = self.i
-            mod_j = self.j
-
-        incrementX = 0
-        incrementY = 0
         checked = 0
+        # check above
+        valid_moves, checked = self.check_side(valid_moves, -1, 0, checked, board, king, check)
+        # check left
+        valid_moves, checked = self.check_side(valid_moves, 0, -1, checked, board, king, check)
+        # check right
+        valid_moves, checked = self.check_side(valid_moves, 0, 1, checked, board, king, check)
+        # check below
+        valid_moves, checked = self.check_side(valid_moves, 1, 0, checked, board, king, check)
 
-        if not check:
-            # check above
-            occ = self.occupied(mod_i-(incrementX+1), mod_j, board, self.side)
-            while self.valid_position(mod_i-(incrementX+1), mod_j) and occ == 0:
-                incrementX += 1
-                occ = self.occupied(mod_i-(incrementX+1), mod_j, board, self.side)
-            if self.valid_position(mod_i - (incrementX+1), mod_j):
-                if occ == -1:
-                    valid_moves[mod_i-(incrementX+1)] = 1
-                else:
-                    valid_moves[mod_i-(incrementX+1)] = -1
-            if self.valid_position(mod_i - (incrementX+2), mod_j):
-                if mod_i-(incrementX+1) == king.i and mod_j == king.j:
-                    valid_moves[mod_i-(incrementX+2)] = -1                        
-            for i in range(mod_i-incrementX, mod_i):
-                valid_moves[checked + i] = 1
-            checked += mod_i
-            # check left
-            occ = self.occupied(mod_i, mod_j-(incrementY+1), board, self.side)
-            while self.valid_position(mod_i, mod_j-(incrementY+1)) and occ == 0:
-                incrementY += 1
-                occ = self.occupied(mod_i, mod_j-(incrementY+1), board, self.side)
-            if self.valid_position(mod_i, mod_j-(incrementY+1)):
-                if occ == -1:
-                    valid_moves[checked + mod_j-(incrementY+1)] = 1
-                else:
-                    valid_moves[checked + mod_j-(incrementY+1)] = -1
-            if self.valid_position(mod_i, mod_j-(incrementY+2)):
-                if mod_i == king.i and mod_j-(incrementY+1) == king.j:
-                    valid_moves[checked + mod_j-(incrementY+2)] = -1         
-            for i in range(mod_j-incrementY, mod_j):
-                valid_moves[checked + i] = 1
-            checked += mod_j
-            # check right
-            incrementX = 0
-            incrementY = 0
-            occ = self.occupied(mod_i, mod_j+(incrementY+1), board, self.side)
-            while self.valid_position(mod_i, mod_j+(incrementY+1)) and occ == 0:
-                incrementY += 1
-                occ = self.occupied(mod_i, mod_j+(incrementY+1), board, self.side)
-            if self.valid_position(mod_i, mod_j+(incrementY+1)):
-                if occ == -1:
-                    valid_moves[checked + incrementY] = 1
-                else:
-                    valid_moves[checked + incrementY] = -1
-            if self.valid_position(mod_i, mod_j+(incrementY+2)):
-                if mod_i == king.i and mod_j+(incrementY+1) == king.j:
-                    valid_moves[checked + incrementY+1] = -1
-            for i in range(incrementY):
-                valid_moves[checked + i] = 1
-            checked += 7 - mod_j
-            # check below
-            occ = self.occupied(mod_i+(incrementX+1), mod_j, board, self.side)
-            while self.valid_position(mod_i+(incrementX+1), mod_j) and occ == 0:
-                incrementX += 1
-                occ = self.occupied(mod_i+(incrementX+1), mod_j, board, self.side)
-            if self.valid_position(mod_i+(incrementX+1), mod_j):
-                if occ == -1:
-                    valid_moves[checked + incrementX] = 1
-                else:
-                    valid_moves[checked + incrementX] = -1
-            if self.valid_position(mod_i+(incrementX+2), mod_j):
-                if mod_i+(incrementX+1) == king.i and mod_j == king.j:
-                    valid_moves[checked + incrementX+1] = -1
-            for i in range(incrementX):
-                valid_moves[checked + i] = 1
-
-        else:
-            # check above
-            occ = self.occupied(mod_i-(incrementX+1), mod_j, board, self.side)
-            while self.valid_position(mod_i-(incrementX+1), mod_j) and occ == 0:
-                incrementX += 1
-                occ = self.occupied(mod_i-(incrementX+1), mod_j, board, self.side)
-            if self.valid_position(mod_i - (incrementX+1), mod_j):
-                if occ == -1:
-                    valid_moves[mod_i-(incrementX+1)] = 1
-                else:
-                    valid_moves[mod_i-(incrementX+1)] = -1
-            if self.valid_position(mod_i - (incrementX+2), mod_j):
-                if mod_i-(incrementX+1) == king.i and mod_j == king.j:
-                    valid_moves[mod_i-(incrementX+2)] = -1
-            for i in range(mod_i-incrementX, mod_i):
-                if ((self.i-(self.side * i)) * 8 + self.j) in check:
-                    valid_moves[checked + i] = 1
-            checked += mod_i
-            # check left
-            occ = self.occupied(mod_i, mod_j-(incrementY+1), board, self.side)
-            while self.valid_position(mod_i, mod_j-(incrementY+1)) and occ == 0:
-                incrementY += 1
-                occ = self.occupied(mod_i, mod_j-(incrementY+1), board, self.side)
-            if self.valid_position(mod_i, mod_j-(incrementY+1)):
-                if occ == -1:
-                    valid_moves[checked + mod_j-(incrementY+1)] = 1
-                else:
-                    valid_moves[checked + mod_j-(incrementY+1)] = -1
-            if self.valid_position(mod_i, mod_j-(incrementY+2)):
-                if mod_i == king.i and mod_j-(incrementY+1) == king.j:
-                    valid_moves[checked + mod_j-(incrementY+2)] = -1
-            for i in range(mod_j-incrementY, mod_j):
-                if (self.i * 8 + (self.j-(self.side * i))) in check:
-                    valid_moves[checked + i] = 1
-            checked += mod_j
-            # check right
-            incrementX = 0
-            incrementY = 0
-            occ = self.occupied(mod_i, mod_j+(incrementY+1), board, self.side)
-            while self.valid_position(mod_i, mod_j+(incrementY+1)) and occ == 0:
-                incrementY += 1
-                occ = self.occupied(mod_i, mod_j+(incrementY+1), board, self.side)
-            if self.valid_position(mod_i, mod_j+(incrementY+1)):
-                if occ == -1:
-                    valid_moves[checked + incrementY] = 1
-                else:
-                    valid_moves[checked + incrementY] = -1
-            if self.valid_position(mod_i, mod_j+(incrementY+2)):
-                if mod_i == king.i and mod_j+(incrementY+1) == king.j:
-                    valid_moves[checked + incrementY+1] = -1
-            for i in range(incrementY):
-                if (self.i * 8 + (self.j+(self.side * i))) in check:
-                    valid_moves[checked + i] = 1
-            checked += 7 - mod_j
-            # check below
-            occ = self.occupied(mod_i+(incrementX+1), mod_j, board, self.side)
-            while self.valid_position(mod_i+(incrementX+1), mod_j) and occ == 0:
-                incrementX += 1
-                occ = self.occupied(mod_i+(incrementX+1), mod_j, board, self.side)
-            if self.valid_position(mod_i+(incrementX+1), mod_j):
-                if occ == -1:
-                    valid_moves[checked + incrementX] = 1
-                else:
-                    valid_moves[checked + incrementX] = -1
-            if self.valid_position(mod_i+(incrementX+2), mod_j):
-                if mod_i+(incrementX+1) == king.i and mod_j == king.j:
-                    valid_moves[checked + incrementX+1] = -1
-            for i in range(incrementX):
-                if ((self.i+(self.side * i)) * 8 + self.j) in check:
-                    valid_moves[checked + i] = 1        
+        print(self)
+        print(valid_moves)
 
         return valid_moves
 
@@ -371,57 +285,38 @@ class Knight(Piece):
 
     def valid_positions(self, board, check, king):
         self.valid_moves = [0] * 8
-        
-        if self.side == -1:
-            mod_i = 7 - self.i
-            mod_j = 7 - self.j
-        else:
-            mod_i = self.i
-            mod_j = self.j
 
-        possible_moves = [[mod_i-2, mod_j-1], [mod_i-2, mod_j+1], [mod_i-1, mod_j-2], [mod_i-1, mod_j+2], [mod_i+1, mod_j-2], [mod_i+1, mod_j+2], [mod_i+2, mod_j-1], [mod_i+2, mod_j+1]]
-        possible_moves_white = [[self.i-(self.side * 2), self.j-(self.side * 1)], [self.i-(self.side * 2), self.j+(self.side * 1)], [self.i-(self.side * 1), self.j-(self.side * 2)], [self.i-(self.side * 1), self.j+(self.side * 2)], [self.i+(self.side * 1), self.j-(self.side * 2)], [self.i+(self.side * 1), self.j+(self.side * 2)], [self.i+(self.side * 2), self.j-(self.side * 1)], [self.i+(self.side * 2), self.j+(self.side * 1)]]
-
+        possible_moves = [[self.i-(self.side * 2), self.j-(self.side * 1)], [self.i-(self.side * 2), self.j+(self.side * 1)], [self.i-(self.side * 1), self.j-(self.side * 2)], [self.i-(self.side * 1), self.j+(self.side * 2)], [self.i+(self.side * 1), self.j-(self.side * 2)], [self.i+(self.side * 1), self.j+(self.side * 2)], [self.i+(self.side * 2), self.j-(self.side * 1)], [self.i+(self.side * 2), self.j+(self.side * 1)]]
 
         if not check:
             for i in range(8):
                 if self.valid_position(possible_moves[i][0], possible_moves[i][1]):
                     self.valid_moves[i] = -1
                     if self.occupied(possible_moves[i][0], possible_moves[i][1], board, self.side) <= 0:
-                        self.valid_moves[i] = 1
-
-        else:
-            for i in range(8):
-                if self.valid_position(possible_moves[i][0], possible_moves[i][1]):
-                    self.valid_moves[i] = -1
-                    if self.occupied(possible_moves[i][0], possible_moves[i][1], board, self.side) <= 0 and (possible_moves_white[i][0] * 8 + possible_moves_white[i][1]) in check:
-                        self.valid_moves[i] = 1
-
+                        if check:
+                            if (possible_moves[i][0] * 8 + possible_moves[i][1]) in check:
+                                self.valid_moves[i] = 1
+                        else:
+                            self.valid_moves[i] = 1
             
     def calc_attacking(self, pieces):
         self.attacking = ['x'] * 8
 
         if self.side == -1:
-            mod_i = 7 - self.i
-            mod_j = 7 - self.j
-
-            king_i = 7 - pieces[-1].i
-            king_j = 7 - pieces[-1].j
+            king_i = pieces[-1].i
+            king_j = pieces[-1].j
         else:
-            mod_i = self.i
-            mod_j = self.j
-
             king_i = pieces[-2].i
             king_j = pieces[-2].j
 
-        possible_moves = [[mod_i-2, mod_j-1], [mod_i-2, mod_j+1], [mod_i-1, mod_j-2], [mod_i-1, mod_j+2], [mod_i+1, mod_j-2], [mod_i+1, mod_j+2], [mod_i+2, mod_j-1], [mod_i+2, mod_j+1]]
+        possible_moves = [[self.i-(self.side * 2), self.j-(self.side * 1)], [self.i-(self.side * 2), self.j+(self.side * 1)], [self.i-(self.side * 1), self.j-(self.side * 2)], [self.i-(self.side * 1), self.j+(self.side * 2)], [self.i+(self.side * 1), self.j-(self.side * 2)], [self.i+(self.side * 1), self.j+(self.side * 2)], [self.i+(self.side * 2), self.j-(self.side * 1)], [self.i+(self.side * 2), self.j+(self.side * 1)]]
 
         check = []
         for i in range(8):
             if self.valid_moves[i] == 1:
                 self.attacking[i] = possible_moves[i][0] * 8 + possible_moves[i][1]
                 if king_i == possible_moves[i][0] and king_j == possible_moves[i][1]:
-                    check.append(mod_i * 8 + mod_j)
+                    check.append(self.i * 8 + self.j)
             elif self.valid_moves[i] == -1:
                 self.attacking[i] = -1 * (possible_moves[i][0] * 8 + possible_moves[i][1])
 
@@ -435,158 +330,74 @@ class Bishop(Piece):
         self.abs = 4
         self.show = 'B'
 
+    def check_side(self, valid_moves, useX, useY, checked, board, king, check):
+        increment = 0
+        # check 
+        occ = self.occupied(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1), board, self.side)
+        while self.valid_position(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1)) and occ == 0:
+            increment += 1
+            occ = self.occupied(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1), board, self.side)
+        if self.valid_position(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1)):
+            if occ == -1:
+                if check:
+                    if ((self.i + useX * self.side * (increment+1)) * 8 + (useY * self.side * (increment+1))) in check:
+                        valid_moves[checked + increment] = 1
+                else:
+                    valid_moves[checked + increment] = 1
+            else:
+                if check:
+                    if ((self.i + useX * self.side * (increment+1)) * 8 + (useY * self.side * (increment+1))) in check:
+                        valid_moves[checked + increment] = -1
+                else:
+                    valid_moves[checked + increment] = -1
+        increment += 1
+        if self.valid_position(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1)):
+            if self.i + useX * self.side * increment == king.i and self.j + useY * self.side * increment == king.j:
+                valid_moves[increment+1] = -1
+        increment -= 1
+        for i in range(increment):
+            if check:
+                if ((self.i + useX * self.side * i) * 8 + (useY * self.side * i)) in check:
+                    valid_moves[checked + i] = 1
+            else:
+                valid_moves[checked + i] = 1
+
+        if useX == -1 and useY == -1:
+            if self.side == -1:
+                checked += min(7 - self.i, 7 - self.j)
+            else:
+                checked += min(self.i, self.j)
+        elif useX == -1 and useY == 1:
+            if self.side == -1:
+                checked += min(7 - self.i, self.j)
+            else:
+                checked += min(self.i, 7 - self.j)
+        elif useX == 1 and useY == -1:
+            if self.side == -1:
+                checked += min(self.i, 7 - self.j)
+            else:
+                checked += min(7 - self.i, self.j)
+        elif useX == 1 and useY == 1:
+            if self.side == -1:
+                checked += min(self.i, self.j)
+            else:
+                checked += min(7 - self.i, 7 - self.j)
+
+        return valid_moves, checked
+
     def valid_positions_public(self, board, check, king):
         valid_moves = [0] * 13
-        
-        if self.side == -1:
-            mod_i = 7 - self.i
-            mod_j = 7 - self.j
-        else:
-            mod_i = self.i
-            mod_j = self.j
-
         increment = 0
         checked = 0
 
-        if not check:
-            # check upper left
-            occ = self.occupied(mod_i-(increment+1), mod_j-(increment+1), board, self.side)
-            while self.valid_position(mod_i-(increment+1), mod_j-(increment+1)) and occ == 0:
-                increment += 1
-                occ = self.occupied(mod_i-(increment+1), mod_j-(increment+1), board, self.side)
-            if self.valid_position(mod_i-(increment+1), mod_j-(increment+1)):
-                if occ == -1:
-                    valid_moves[increment] = 1
-                else:
-                    valid_moves[increment] = -1
-            if self.valid_position(mod_i-(increment+2), mod_j-(increment+2)):
-                if mod_i-(increment+1) == king.i and mod_j-(increment+1) == king.j:
-                    valid_moves[increment+1] = -1
-            for i in range(increment):
-                valid_moves[checked + i] = 1
-            checked += min(mod_i, mod_j)
-            increment = 0
-            # check upper right
-            occ = self.occupied(mod_i-(increment+1), mod_j+(increment+1), board, self.side)
-            while self.valid_position(mod_i-(increment+1), mod_j+(increment+1)) and occ == 0:
-                increment += 1
-                occ = self.occupied(mod_i-(increment+1), mod_j+(increment+1), board, self.side)
-            if self.valid_position(mod_i-(increment+1), mod_j+(increment+1)):
-                if occ == -1:
-                    valid_moves[checked + increment] = 1
-                else:
-                    valid_moves[checked + increment] = -1
-            if self.valid_position(mod_i-(increment+2), mod_j+(increment+2)):
-                if mod_i-(increment+1) == king.i and mod_j+(increment+1) == king.j:
-                    valid_moves[checked + increment+1] = -1
-            for i in range(increment):
-                valid_moves[checked + i] = 1
-            checked += min(mod_i, 7-mod_j)
-            increment = 0
-            # check lower left
-            occ = self.occupied(mod_i+(increment+1), mod_j-(increment+1), board, self.side)
-            while self.valid_position(mod_i+(increment+1), mod_j-(increment+1)) and occ == 0:
-                increment += 1
-                occ = self.occupied(mod_i+(increment+1), mod_j-(increment+1), board, self.side)
-            if self.valid_position(mod_i+(increment+1), mod_j-(increment+1)):
-                if occ == -1:
-                    valid_moves[checked + increment] = 1
-                else:
-                    valid_moves[checked + increment] = -1 
-            if self.valid_position(mod_i+(increment+2), mod_j-(increment+2)):
-                if mod_i+(increment+1) == king.i and mod_j-(increment+1) == king.j:
-                    valid_moves[checked + increment+1] = -1 
-            for i in range(increment):
-                valid_moves[checked + i] = 1
-            checked += min(7-mod_i, mod_j)
-            increment = 0
-            # check lower right
-            occ = self.occupied(mod_i+(increment+1), mod_j+(increment+1), board, self.side)
-            while self.valid_position(mod_i+(increment+1), mod_j+(increment+1)) and occ == 0:
-                increment += 1
-                occ = self.occupied(mod_i+(increment+1), mod_j+(increment+1), board, self.side)
-            if self.valid_position(mod_i+(increment+1), mod_j+(increment+1)):
-                if occ == -1:
-                    valid_moves[checked + increment] = 1
-                else:
-                    valid_moves[checked + increment] = -1
-            if self.valid_position(mod_i+(increment+2), mod_j+(increment+2)):
-                if mod_i+(increment+1) == king.i and mod_j+(increment+1) == king.j:
-                    valid_moves[checked + increment+1] = -1
-            for i in range(increment):
-                valid_moves[checked + i] = 1
-
-        else:
-            # check upper left
-            occ = self.occupied(mod_i-(increment+1), mod_j-(increment+1), board, self.side)
-            while self.valid_position(mod_i-(increment+1), mod_j-(increment+1)) and occ == 0:
-                increment += 1
-                occ = self.occupied(mod_i-(increment+1), mod_j-(increment+1), board, self.side)
-            if self.valid_position(mod_i-(increment+1), mod_j-(increment+1)):
-                if occ == -1:
-                    valid_moves[increment] = 1
-                else:
-                    valid_moves[increment] = -1
-            if self.valid_position(mod_i-(increment+2), mod_j-(increment+2)):
-                if mod_i-(increment+1) == king.i and mod_j-(increment+1) == king.j:
-                    valid_moves[increment+1] = -1
-            for i in range(increment):
-                if ((self.i-(self.side * (increment+1))) * 8 + (self.j-(self.side * (increment+1)))) in check:
-                    valid_moves[checked + i] = 1
-            checked += min(mod_i, mod_j)
-            increment = 0
-            # check upper right
-            occ = self.occupied(mod_i-(increment+1), mod_j+(increment+1), board, self.side)
-            while self.valid_position(mod_i-(increment+1), mod_j+(increment+1)) and occ == 0:
-                increment += 1
-                occ = self.occupied(mod_i-(increment+1), mod_j+(increment+1), board, self.side)
-            if self.valid_position(mod_i-(increment+1), mod_j+(increment+1)):
-                if occ == -1:
-                    valid_moves[checked + increment] = 1
-                else:
-                    valid_moves[checked + increment] = -1
-            if self.valid_position(mod_i-(increment+2), mod_j+(increment+2)):
-                if mod_i-(increment+1) == king.i and mod_j+(increment+1) == king.j:
-                    valid_moves[checked + increment+1] = -1
-            for i in range(increment):
-                if ((self.i-(self.side * (increment+1))) * 8 + (self.j+(self.side * (increment+1)))) in check:
-                    valid_moves[checked + i] = 1
-            checked += min(mod_i, 7-mod_j)
-            increment = 0
-            # check lower left
-            occ = self.occupied(mod_i+(increment+1), mod_j-(increment+1), board, self.side)
-            while self.valid_position(mod_i+(increment+1), mod_j-(increment+1)) and occ == 0:
-                increment += 1
-                occ = self.occupied(mod_i+(increment+1), mod_j-(increment+1), board, self.side)
-            if self.valid_position(mod_i+(increment+1), mod_j-(increment+1)):
-                if occ == -1:
-                    valid_moves[checked + increment] = 1
-                else:
-                    valid_moves[checked + increment] = -1
-            if self.valid_position(mod_i+(increment+2), mod_j-(increment+2)):
-                if mod_i+(increment+1) == king.i and mod_j-(increment+1) == king.j:
-                    valid_moves[checked + increment+1] = -1
-            for i in range(increment):
-                if ((self.i+(self.side * (increment+1))) * 8 + (self.j-(self.side * (increment+1)))) in check:
-                    valid_moves[checked + i] = 1
-            checked += min(7-mod_i, mod_j)
-            increment = 0
-            # check lower right
-            occ = self.occupied(mod_i+(increment+1), mod_j+(increment+1), board, self.side)
-            while self.valid_position(mod_i+(increment+1), mod_j+(increment+1)) and occ == 0:
-                increment += 1
-                occ = self.occupied(mod_i+(increment+1), mod_j+(increment+1), board, self.side)
-            if self.valid_position(mod_i+(increment+1), mod_j+(increment+1)):
-                if occ == -1:
-                    valid_moves[checked + increment] = 1
-                else:
-                    valid_moves[checked + increment] = -1
-            if self.valid_position(mod_i+(increment+2), mod_j+(increment+2)):
-                if mod_i+(increment+1) == king.i and mod_j+(increment+1) == king.j:
-                    valid_moves[checked + increment+1] = -1
-            for i in range(increment):
-                if ((self.i+(self.side * (increment+1))) * 8 + (self.j+(self.side * (increment+1)))) in check:
-                    valid_moves[checked + i] = 1
+        # check upper left
+        valid_moves, checked = self.check_side(valid_moves, -1, -1, checked, board, king, check)
+        # check upper right
+        valid_moves, checked = self.check_side(valid_moves, -1, 1, checked, board, king, check)
+        # check lower left
+        valid_moves, checked = self.check_side(valid_moves, 1, -1, checked, board, king, check)
+        # check lower right
+        valid_moves, checked = self.check_side(valid_moves, 1, 1, checked, board, king, check)
 
         return valid_moves
 
@@ -732,13 +543,6 @@ class King(Piece):
 
     def valid_positions(self, board, pieces):
         self.valid_moves = [0] * 8
-        
-        if self.side == -1:
-            mod_i = 7 - self.i
-            mod_j = 7 - self.j
-        else:
-            mod_i = self.i
-            mod_j = self.j
 
         possible = ['x'] * 8
         index = 0
@@ -747,11 +551,11 @@ class King(Piece):
                 if i == 0 and j == 0:
                     continue
 
-                if self.valid_position(mod_i+i, mod_j+j):
-                        if self.occupied(mod_i+i, mod_j+j, board, self.side) <= 0:
-                            possible[index] = (mod_i+(self.side*i)) * 8 + (mod_j+(self.side*j))
-                        elif self.occupied(mod_i+i, mod_j+j, board, self.side) > 0:
-                            possible[index] = -1 * ((mod_i+(self.side*i)) * 8 + (mod_j+(self.side*j)))
+                if self.valid_position(self.i + self.side * i, self.j + self.side * j):
+                        if self.occupied(self.i + self.side * i, self.j + self.side * j, board, self.side) <= 0:
+                            possible[index] = (self.i + self.side * i) * 8 + (self.j + self.side * j)
+                        elif self.occupied(self.i + self.side * i, self.j + self.side * j, board, self.side) > 0:
+                            possible[index] = -1 * ((self.i + self.side * i) * 8 + (self.j + self.side * j))
                 index += 1
 
         for piece in pieces:
@@ -762,8 +566,6 @@ class King(Piece):
                     break
                 for pos in piece.attacking:
                     if pos != 'x':
-                        if piece.side == -1:
-                            pos = 63-pos
                         if pos in possible:
                             possible[possible.index(pos)] = 'x'
                         elif (-1 * pos) in possible:
@@ -778,15 +580,6 @@ class King(Piece):
 
     def calc_attacking(self, board):
         self.attacking = ['x'] * 8
-
-        if self.side == -1:
-            mod_i = 7 - self.i
-            mod_j = 7 - self.j
-        else:
-            mod_i = self.i
-            mod_j = self.j
-
-        self.attacking = ['x'] * 8
         index = 0
         for i in range(-1, 2):
             for j in range(-1, 2):
@@ -794,9 +587,9 @@ class King(Piece):
                     continue
                 else:
                     if self.valid_moves[index] >= 0:
-                        self.attacking[index] = (mod_i+i) * 8 + (mod_j+j) 
+                        self.attacking[index] = (self.i + self.side * i) * 8 + (self.j + self.side * j) 
                     elif self.valid_moves[index] < 0:
-                        self.attacking[index] = -1 * ((mod_i+i) * 8 + (mod_j+j))
+                        self.attacking[index] = -1 * ((self.i + self.side * i) * 8 + (self.j + self.side * j))
                     index += 1
 
             

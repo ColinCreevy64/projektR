@@ -158,16 +158,12 @@ class Chess:
 
         for piece in self.pieces:
             if isinstance(piece, P.King):
-                if piece.side == -1:
-                    piece.valid_positions(self.board1, self.pieces)
-                    piece.calc_attacking(self.board1)
-                else:
-                    piece.valid_positions(self.board0, self.pieces)
-                    piece.calc_attacking(self.board0)
+                piece.valid_positions(self.board0, self.pieces)
+                piece.calc_attacking(self.board0)
 
             else:
                 if piece.side == -1:
-                    piece.valid_positions(self.board1, self.check, self.pieces[-1])
+                    piece.valid_positions(self.board0, self.check, self.pieces[-1])
                 else:
                     piece.valid_positions(self.board0, self.check, self.pieces[-2])
                 piece.calc_attacking(self.pieces)
@@ -246,11 +242,8 @@ class Chess:
         for p in self.pieces:
             if p.i == i and p.j == j:
                 if p.abs-1 == piece:
-                    k = 7 - (p.attacking[move_index] // 8)
+                    k = p.attacking[move_index] // 8
                     l = p.attacking[move_index] % 8
-                    if p.side == -1:
-                        k = 7 - k
-                        l = 7 - l
 
                     move += chr(ord('A') + j)
                     move += str(8 - i)
@@ -266,12 +259,8 @@ class Chess:
         dependent = []
 
         for piece in self.pieces:
-            if piece.side == -1:
-                if ((7-i) * 8 + (7-j)) in piece.attacking or -1 * ((7-i) * 8 + (7-j)) in piece.attacking:
-                    dependent.append(piece)
-            else:
-                if (i * 8 + j) in piece.attacking or -1 * (i * 8 + j) in piece.attacking:
-                    dependent.append(piece)
+            if (i * 8 + j) in piece.attacking or -1 * (i * 8 + j) in piece.attacking:
+                dependent.append(piece)
 
         return dependent
 
@@ -301,9 +290,6 @@ class Chess:
                 if p.valid_moves[move_index] == 1:
                     k = p.attacking[move_index] // 8
                     l = p.attacking[move_index] % 8
-                    if p.side == -1:
-                        k = 7 - k
-                        l = 7 - l
 
                     for remove in self.pieces:
                         if remove.i == k and remove.j == l:
@@ -324,13 +310,13 @@ class Chess:
                         if isinstance(d, P.King):
                             continue
                         if d.side == -1:
-                            d.valid_positions(self.board1, self.check, self.pieces[-1])
+                            d.valid_positions(self.board0, self.check, self.pieces[-1])
                         else:
                             d.valid_positions(self.board0, self.check, self.pieces[-2])
                         self.check_tmp.extend(d.calc_attacking(self.pieces))
                         
-                    self.pieces[-2].valid_positions(self.board1, self.pieces)
-                    self.pieces[-2].calc_attacking(self.board1)
+                    self.pieces[-2].valid_positions(self.board0, self.pieces)
+                    self.pieces[-2].calc_attacking(self.board0)
                     self.pieces[-1].valid_positions(self.board0, self.pieces)
                     self.pieces[-1].calc_attacking(self.board0)
 
@@ -342,7 +328,7 @@ class Chess:
                         if isinstance(d, P.King):
                             continue
                         if d.side == -1:
-                            d.valid_positions(self.board1, self.check, self.pieces[-1])
+                            d.valid_positions(self.board0, self.check, self.pieces[-1])
                         else:
                             d.valid_positions(self.board0, self.check, self.pieces[-2])
                         d.calc_attacking(self.pieces)
