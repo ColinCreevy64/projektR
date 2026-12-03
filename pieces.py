@@ -34,62 +34,54 @@ class Pawn(Piece):
 
     def valid_positions(self, board, check, king):
         self.valid_moves = [0] * 4
+        self.attacking = ['x'] * 4
+        new_check = []
 
         if not check:
             for i in range(3):
-                if self.valid_position(self.i-self.side*1, self.j+self.side*(-1+i)):
+                if self.valid_position(self.i-self.side, self.j+self.side*(-1+i)):
                     self.valid_moves[i] = -1
-            if self.valid_moves[0] and self.occupied(self.i-self.side*1, self.j-self.side*1, board, self.side) == -1:
+                    self.attacking[i] = (self.i-self.side) * 8 + (self.j+self.side*(-1+i))
+            if self.valid_moves[0] and self.occupied(self.i-self.side, self.j-self.side, board, self.side) == -1:
                 self.valid_moves[0] = 1
-            if self.valid_moves[1] and self.occupied(self.i-self.side*1, self.j, board, self.side) == 0:
+                if self.i-self.side == king.i and self.j-self.side == king.j:
+                    new_check.append(self.i * 8 + self.j)
+            if self.valid_moves[1] and self.occupied(self.i-self.side, self.j, board, self.side) == 0:
                 self.valid_moves[1] = 1
-            if self.valid_moves[2] and self.occupied(self.i-self.side*1, self.j+self.side*1, board, self.side) == -1:
+            if self.valid_moves[2] and self.occupied(self.i-self.side, self.j+self.side, board, self.side) == -1:
                 self.valid_moves[2] = 1
+                if self.i-self.side == king.i and self.j+self.side == king.j:
+                    new_check.append(self.i * 8 + self.j)
 
             if (self.i == 1 and self.side == -1) or (self.i == 6 and self.side == 1):
                 self.valid_moves[3] = -1
-                if self.occupied(self.i-self.side*1, self.j, board, self.side) == 0 and self.occupied(self.i-self.side*2, self.j, board, self.side) == 0:
+                self.attacking[3] = (self.i-self.side*2) * 8 + self.j
+                if self.occupied(self.i-self.side, self.j, board, self.side) == 0 and self.occupied(self.i-self.side*2, self.j, board, self.side) == 0:
                     self.valid_moves[3] = 1
 
         else:
             for i in range(3):
-                if self.valid_position(self.i-self.side*1, self.j+self.side*(-1+i)):
+                if self.valid_position(self.i-self.side, self.j+self.side*(-1+i)):
                     self.valid_moves[i] = -1
-            if self.valid_moves[0] and self.occupied(self.i-self.side*1, self.j-self.side*1, board, self.side) == -1 and ((self.i-self.side*1) * 8 + (self.j-(self.side * 1))) in check:
+                    self.attacking[i] = (self.i-self.side) * 8 + (self.j+self.side*(-1+i))
+            if self.valid_moves[0] and self.occupied(self.i-self.side, self.j-self.side, board, self.side) == -1 and ((self.i-self.side) * 8 + (self.j-(self.side))) in check:
                 self.valid_moves[0] = 1
-            if self.valid_moves[1] and self.occupied(self.i-self.side*1, self.j, board, self.side) == 0 and ((self.i-self.side*1) * 8 + self.j) in check:
+                if self.i-self.side == king.i and self.j-self.side == king.j:
+                    new_check.append(self.i * 8 + self.j)
+            if self.valid_moves[1] and self.occupied(self.i-self.side, self.j, board, self.side) == 0 and ((self.i-self.side) * 8 + self.j) in check:
                 self.valid_moves[1] = 1
-            if self.valid_moves[2] and self.occupied(self.i-self.side*1, self.j+self.side*1, board, self.side) == -1 and ((self.i-self.side*1) * 8 + (self.j+(self.side * 1))) in check:
+            if self.valid_moves[2] and self.occupied(self.i-self.side, self.j+self.side*1, board, self.side) == -1 and ((self.i-self.side) * 8 + (self.j+(self.side * 1))) in check:
                 self.valid_moves[2] = 1
+                if self.i-self.side == king.i and self.j+self.side == king.j:
+                    new_check.append(self.i * 8 + self.j)
 
             if (self.i == 1 and self.side == -1) or (self.i == 6 and self.side == 1):
                 self.valid_moves[3] = -1
-                if self.occupied(self.i-self.side*1, self.j, board, self.side) == 0 and self.occupied(self.i-self.side*2, self.j, board, self.side) == 0 and ((self.i-self.side*2) * 8 + self.j) in check:
+                self.attacking[3] = (self.i-self.side*2) * 8 + self.j
+                if self.occupied(self.i-self.side, self.j, board, self.side) == 0 and self.occupied(self.i-self.side*2, self.j, board, self.side) == 0 and ((self.i-self.side*2) * 8 + self.j) in check:
                     self.valid_moves[3] = 1
 
-    def calc_attacking(self, pieces):
-        self.attacking = ['x'] * 4
-
-        position = self.i * 8 + self.j
-        for i in range(-1, 2):
-            if self.valid_moves[i+1] == 1:
-                self.attacking[i+1] = position - self.side*(8 + i)
-            elif self.valid_moves[i+1] == -1:
-                self.attacking[i+1] = -1 * (position - self.side*(8 + i))
-        if self.valid_moves[3] == 1:
-            self.attacking[3] = position - self.side*16
-        elif self.valid_moves[3] == -1:
-            self.attacking[3] = -1 * (position - self.side*16)
-
-        check = []
-        if self.side == -1:
-            if (pieces[-1].i * 8 + pieces[-1].j) in [self.attacking[0], self.attacking[2]]:
-                check.append(self.i * 8 + self.j)
-        else:
-            if ((pieces[-2].i) * 8 + (pieces[-2].j)) in [self.attacking[0], self.attacking[2]]:
-                check.append(self.i * 8 + self.j)    
-
-        return check
+        return new_check
 
 class Rook(Piece):
     def __init__(self, i, j, side):
@@ -99,9 +91,11 @@ class Rook(Piece):
         self.abs = 2
         self.show = 'R'
 
-    def check_side(self, valid_moves, useX, useY, checked, board, king, check):
+    def check_side(self, valid_moves, useX, useY, checked, board, king, check, attacking):
+        new_check = []
+
         if checked == len(self.valid_moves):
-            return valid_moves, checked
+            return valid_moves, checked, attacking, new_check
         
         # check 
         increment = 0
@@ -115,24 +109,36 @@ class Rook(Piece):
                 if check:
                     if ((self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)) in check:
                         valid_moves[checked + increment - 1] = 1
+                        attacking[checked + increment - 1] = (self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)
                 else:
                     valid_moves[checked + increment - 1] = 1
+                    attacking[checked + increment - 1] = (self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)
             else:
                 if check:
                     if ((self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)) in check:
                         valid_moves[checked + increment - 1] = -1
+                        attacking[checked + increment - 1] = (self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)
                 else:
                     valid_moves[checked + increment -1] = -1
+                    attacking[checked + increment - 1] = (self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)
         if self.valid_position(self.i + useX * self.side * (increment + 1),  self.j + useY * self.side * (increment + 1)):
-            if self.i + useX * self.side * increment == king.i and  self.j + useY * self.side * increment == king.j:
-                valid_moves[checked + increment] = -1        
+            if self.i + useX * self.side * increment == king.i and self.j + useY * self.side * increment == king.j:
+                valid_moves[checked + increment] = -1
+                attacking[checked + increment] = (self.i + useX * self.side * (increment + 1)) * 8 + (self.j + useY * self.side * (increment + 1))
+                new_check.append(self.i * 8 + self.j)
         if useX:              
             for i in range(self.i - useX * self.side * increment, self.i, -1 * useX * self.side):      
                 if check:
                     if ((self.i - self.side * increment) * 8 + self.j) in check:
                         valid_moves[checked + i] = 1
+                        attacking[checked + i] = (self.i - self.side * increment) * 8 + self.j
+                        if new_check:
+                            new_check.append((self.i - self.side * increment) * 8 + self.j)
                 else:
-                    valid_moves[checked + i] = 1                    
+                    valid_moves[checked + i] = 1 
+                    attacking[checked + i] = (self.i - self.side * increment) * 8 + self.j  
+                    if new_check:
+                        new_check.append((self.i - self.side * increment) * 8 + self.j)                 
             if useX == -1:
                 if self.side == 1:
                     checked += self.i
@@ -149,8 +155,14 @@ class Rook(Piece):
                 if check:
                     if (self.i * 8 + (self.j - self.side * increment)) in check:
                         valid_moves[checked + i] = 1
+                        attacking[checked + i] = self.i * 8 + (self.j - self.side * increment)
+                        if new_check:
+                            new_check.append(self.i * 8 + (self.j - self.side * increment))
                 else:
                     valid_moves[checked + i] = 1
+                    attacking[checked + i] = self.i * 8 + (self.j - self.side * increment)
+                    if new_check:
+                        new_check.append(self.i * 8 + (self.j - self.side * increment))
             if useY == -1:
                 if self.side == 1:
                     checked += self.j
@@ -162,118 +174,36 @@ class Rook(Piece):
                 else:
                     checked += self.j                
 
-        return valid_moves, checked
+        return valid_moves, checked, attacking, new_check
 
     def valid_positions_public(self, board, check, king):
         valid_moves = [0] * 14
+        attacking = ['x'] * 14
         checked = 0
+        new_check = []
         # check above
-        valid_moves, checked = self.check_side(valid_moves, -1, 0, checked, board, king, check)
+        valid_moves, checked, attacking, nc = self.check_side(valid_moves, -1, 0, checked, board, king, check, attacking)
+        if nc:
+            new_check = nc.copy()
         # check left
-        valid_moves, checked = self.check_side(valid_moves, 0, -1, checked, board, king, check)
+        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 0, -1, checked, board, king, check, attacking)
+        if nc:
+            new_check = nc.copy()
         # check right
-        valid_moves, checked = self.check_side(valid_moves, 0, 1, checked, board, king, check)
+        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 0, 1, checked, board, king, check, attacking)
+        if nc:
+            new_check = nc.copy()
         # check below
-        valid_moves, checked = self.check_side(valid_moves, 1, 0, checked, board, king, check)
+        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 1, 0, checked, board, king, check, attacking)
+        if nc:
+            new_check = nc.copy()
 
-        print(self)
-        print(valid_moves)
-
-        return valid_moves
+        return valid_moves, attacking, new_check
 
     def valid_positions(self, board, check, king):
-        self.valid_moves = self.valid_positions_public(board, check, king)
+        self.valid_moves, self.attacking, new_check = self.valid_positions_public(board, check, king)
 
-    def calc_attacking_public(self, valid_moves, pieces):
-        attacking = ['x'] * 14
-
-        if self.side == -1:
-            mod_i = 7 - self.i
-            mod_j = 7 - self.j
-
-            king_i = 7 - pieces[-1].i
-            king_j = 7 - pieces[-1].j
-        else:
-            mod_i = self.i
-            mod_j = self.j
-
-            king_i = pieces[-2].i
-            king_j = pieces[-2].j
-
-        checkAL = []
-        checkB = []
-        checkR = []
-        king_found = [False] * 4
-        check_king_found = [True] * 4
-
-        for i in range(8):
-            # calculate vertical
-            if i == king_i and mod_j == king_j:
-                if i < mod_i and check_king_found[0]:
-                    king_found[0] = True
-                elif check_king_found[3]:
-                    king_found[3] = True
-
-            if mod_i == king_i and i == king_j:
-                if i < mod_j and check_king_found[1]:
-                    king_found[1] = True
-                elif check_king_found[2]:
-                    king_found[2] = True
-
-            if i < mod_i:
-                if valid_moves[i] == 1:
-                    attacking[i] = i * 8 + mod_j
-                    if king_found[0] and i != king_i:
-                        checkAL.append(i * 8 + mod_j)
-                elif valid_moves[i] == -1:
-                    attacking[i] = -1 * (i * 8 + mod_j)
-                if valid_moves[i] != 1:
-                    check_king_found[0] = False
-            if i > mod_i:
-                if valid_moves[i-1+7] == 1:                 
-                    attacking[i-1+7] = i * 8 + mod_j
-                    if not king_found[3]:
-                        checkB.append(i * 8 + mod_j)
-                elif valid_moves[i-1+7] == -1:
-                    attacking[i-1+7] = -1 * (i * 8 + mod_j)
-                if valid_moves[i-1+7] != 1:
-                    check_king_found[3] = False
-
-            # calculate horizontal
-            if i < mod_j:
-                if valid_moves[i+mod_i] == 1:
-                    attacking[i+mod_i] = mod_i * 8 + i
-                    if king_found[1] and i != king_j:
-                        checkAL.append(mod_i * 8 + i)
-                elif valid_moves[i+mod_i] == -1:
-                    attacking[i+mod_i] = -1 * (mod_i * 8 + i)
-                if valid_moves[i+mod_i] != 1:
-                    check_king_found[1] = False
-            if i > mod_j:
-                if valid_moves[i+mod_i-1] == 1:
-                    attacking[i+mod_i-1] = mod_i * 8 + i
-                    if not king_found[2]:
-                        checkR.append(mod_i * 8 + i)
-                elif valid_moves[i+mod_i-1] == -1:
-                    attacking[i+mod_i-1] = -1 * (mod_i * 8 + i)
-                if valid_moves[i+mod_i-1] != 1:
-                    check_king_found[2] = False
-
-        if king_found[0] or king_found[1]:
-            check = checkAL.copy()
-        elif king_found[2]:
-            check = checkR.copy()
-        elif king_found[3]:
-            check = checkB.copy()
-        else:
-            check = []
-
-        return attacking, check
-
-    def calc_attacking(self, pieces):
-        self.attacking, check = self.calc_attacking_public(self.valid_moves, pieces)
-
-        return check
+        return new_check
 
 class Knight(Piece):
     def __init__(self, i, j, side):
@@ -285,42 +215,26 @@ class Knight(Piece):
 
     def valid_positions(self, board, check, king):
         self.valid_moves = [0] * 8
-
-        possible_moves = [[self.i-(self.side * 2), self.j-(self.side * 1)], [self.i-(self.side * 2), self.j+(self.side * 1)], [self.i-(self.side * 1), self.j-(self.side * 2)], [self.i-(self.side * 1), self.j+(self.side * 2)], [self.i+(self.side * 1), self.j-(self.side * 2)], [self.i+(self.side * 1), self.j+(self.side * 2)], [self.i+(self.side * 2), self.j-(self.side * 1)], [self.i+(self.side * 2), self.j+(self.side * 1)]]
-
-        if not check:
-            for i in range(8):
-                if self.valid_position(possible_moves[i][0], possible_moves[i][1]):
-                    self.valid_moves[i] = -1
-                    if self.occupied(possible_moves[i][0], possible_moves[i][1], board, self.side) <= 0:
-                        if check:
-                            if (possible_moves[i][0] * 8 + possible_moves[i][1]) in check:
-                                self.valid_moves[i] = 1
-                        else:
-                            self.valid_moves[i] = 1
-            
-    def calc_attacking(self, pieces):
         self.attacking = ['x'] * 8
-
-        if self.side == -1:
-            king_i = pieces[-1].i
-            king_j = pieces[-1].j
-        else:
-            king_i = pieces[-2].i
-            king_j = pieces[-2].j
+        new_check = []
 
         possible_moves = [[self.i-(self.side * 2), self.j-(self.side * 1)], [self.i-(self.side * 2), self.j+(self.side * 1)], [self.i-(self.side * 1), self.j-(self.side * 2)], [self.i-(self.side * 1), self.j+(self.side * 2)], [self.i+(self.side * 1), self.j-(self.side * 2)], [self.i+(self.side * 1), self.j+(self.side * 2)], [self.i+(self.side * 2), self.j-(self.side * 1)], [self.i+(self.side * 2), self.j+(self.side * 1)]]
 
-        check = []
         for i in range(8):
-            if self.valid_moves[i] == 1:
+            if self.valid_position(possible_moves[i][0], possible_moves[i][1]):
+                self.valid_moves[i] = -1
                 self.attacking[i] = possible_moves[i][0] * 8 + possible_moves[i][1]
-                if king_i == possible_moves[i][0] and king_j == possible_moves[i][1]:
-                    check.append(self.i * 8 + self.j)
-            elif self.valid_moves[i] == -1:
-                self.attacking[i] = -1 * (possible_moves[i][0] * 8 + possible_moves[i][1])
+                if self.occupied(possible_moves[i][0], possible_moves[i][1], board, self.side) <= 0:
+                    if check:
+                        if (possible_moves[i][0] * 8 + possible_moves[i][1]) in check:
+                            self.valid_moves[i] = 1
+                    else:
+                        self.valid_moves[i] = 1
 
-        return check
+                    if possible_moves[i][0] == king.i and possible_moves[i][1] == king.j:
+                        check.append(self.i * 8 + self.j)
+
+        return new_check
 
 class Bishop(Piece):
     def __init__(self, i, j, side):
@@ -330,8 +244,13 @@ class Bishop(Piece):
         self.abs = 4
         self.show = 'B'
 
-    def check_side(self, valid_moves, useX, useY, checked, board, king, check):
+    def check_side(self, valid_moves, useX, useY, checked, board, king, check, attacking):
         increment = 0
+        new_check = []
+
+        if checked == len(self.valid_moves):
+            return valid_moves, checked, attacking, new_check
+
         # check 
         occ = self.occupied(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1), board, self.side)
         while self.valid_position(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1)) and occ == 0:
@@ -342,25 +261,37 @@ class Bishop(Piece):
                 if check:
                     if ((self.i + useX * self.side * (increment+1)) * 8 + (useY * self.side * (increment+1))) in check:
                         valid_moves[checked + increment] = 1
+                        attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (useY * self.side * (increment+1))
                 else:
                     valid_moves[checked + increment] = 1
+                    attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (useY * self.side * (increment+1))
             else:
                 if check:
                     if ((self.i + useX * self.side * (increment+1)) * 8 + (useY * self.side * (increment+1))) in check:
                         valid_moves[checked + increment] = -1
+                        attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (useY * self.side * (increment+1))
                 else:
                     valid_moves[checked + increment] = -1
+                    attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (useY * self.side * (increment+1))
         increment += 1
         if self.valid_position(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1)):
             if self.i + useX * self.side * increment == king.i and self.j + useY * self.side * increment == king.j:
-                valid_moves[increment+1] = -1
+                valid_moves[checked + increment + 1] = -1
+                attacking[checked + increment + 1] = (self.i + useX * self.side * (increment + 1)) + (self.j + useY * self.side * (increment + 1))
+                new_check.append(self.i * 8 + self.j)
         increment -= 1
         for i in range(increment):
             if check:
                 if ((self.i + useX * self.side * i) * 8 + (useY * self.side * i)) in check:
                     valid_moves[checked + i] = 1
+                    attacking[checked + i] = (self.i + useX * self.side * i) * 8 + (useY * self.side * i)
+                    if new_check:
+                        new_check.append((self.i + useX * self.side * i) * 8 + (useY * self.side * i))
             else:
                 valid_moves[checked + i] = 1
+                attacking[checked + i] = (self.i + useX * self.side * i) * 8 + (useY * self.side * i)
+                if new_check:
+                    new_check.append((self.i + useX * self.side * i) * 8 + (useY * self.side * i))
 
         if useX == -1 and useY == -1:
             if self.side == -1:
@@ -383,127 +314,36 @@ class Bishop(Piece):
             else:
                 checked += min(7 - self.i, 7 - self.j)
 
-        return valid_moves, checked
+        return valid_moves, checked, attacking, new_check
 
     def valid_positions_public(self, board, check, king):
         valid_moves = [0] * 13
-        increment = 0
+        attacking = ['x'] * 13
         checked = 0
+        new_check = []
 
         # check upper left
-        valid_moves, checked = self.check_side(valid_moves, -1, -1, checked, board, king, check)
+        valid_moves, checked, attacking, nc = self.check_side(valid_moves, -1, -1, checked, board, king, check, attacking)
+        if nc:
+            new_check = nc.copy()
         # check upper right
-        valid_moves, checked = self.check_side(valid_moves, -1, 1, checked, board, king, check)
+        valid_moves, checked, attacking, nc = self.check_side(valid_moves, -1, 1, checked, board, king, check, attacking)
+        if nc:
+            new_check = nc.copy()
         # check lower left
-        valid_moves, checked = self.check_side(valid_moves, 1, -1, checked, board, king, check)
+        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 1, -1, checked, board, king, check, attacking)
+        if nc:
+            new_check = nc.copy()
         # check lower right
-        valid_moves, checked = self.check_side(valid_moves, 1, 1, checked, board, king, check)
+        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 1, 1, checked, board, king, check, attacking)
+        if nc:
+            new_check = nc.copy()
 
-        return valid_moves
+        return valid_moves, attacking, new_check
 
     def valid_positions(self, board, check, king):
-        self.valid_moves = self.valid_positions_public(board, check, king)
-
-    def calc_attacking_public(self, valid_moves, pieces):
-        attacking = ['x'] * 13
-
-        if self.side == -1:
-            mod_i = 7 - self.i
-            mod_j = 7 - self.j
-
-            king_i = 7 - pieces[-1].i
-            king_j = 7 - pieces[-1].j
-        else:
-            mod_i = self.i
-            mod_j = self.j
-
-            king_i = pieces[-2].i
-            king_j = pieces[-2].j
-
-        checkUL = []
-        checkUR = []
-        checkBL = []
-        checkBR = []
-        check_king_found = [True] * 4
-        king_found = [False] * 4
-
-        ul = min(mod_i, mod_j)
-        ur = min(mod_i, 7-mod_j)
-        bl = min(7-mod_i, mod_j)
-        br = min(7-mod_i, 7-mod_j)
-
-        for i in range(7):
-            if mod_i-i-1 == king_i:
-                if mod_j-i-1 == king_j and check_king_found[0]:
-                    king_found[0] = True
-                elif mod_j+i+1 == king_j and check_king_found[1]:
-                    king_found[1] = True
-            elif mod_i+i+1 == king_i:
-                if mod_j-i-1 == king_j and check_king_found[2]:
-                    king_found[2] = True
-                elif mod_j+i+1 == king_j and check_king_found[3]:
-                    king_found[3] = True
-
-            # calculate upper left
-            if i < ul:
-                if valid_moves[i] == 1:
-                    attacking[i] = (mod_i-i-1) * 8 + (mod_j-i-1)
-                    if not king_found[0]:
-                        checkUL.append((mod_i-i-1) * 8 + (mod_j-i-1))
-                elif valid_moves[i] == -1:
-                    attacking[i] = -1 * ((mod_i-i-1) * 8 + (mod_j-i-1))
-                if valid_moves[i] != 1:
-                    check_king_found[0] = False
-            # calculate upper right
-            if i < ur:
-                if valid_moves[i+ul] == 1:
-                    attacking[i+ul] = (mod_i-i-1) * 8 + (mod_j+i+1)
-                    if not king_found[1]:
-                        checkUR.append((mod_i-i-1) * 8 + (mod_j+i+1))
-                elif valid_moves[i+ul] == -1:
-                    attacking[i+ul] = -1 * ((mod_i-i-1) * 8 + (mod_j+i+1))
-                if valid_moves[i+ul] != 1:
-                    check_king_found[1] = False
-            # calculate bottom left
-            if i < bl:
-                if valid_moves[i+ul+ur] == 1:
-                    attacking[i+ul+ur] = (mod_i+i+1) * 8 + (mod_j-i-1)
-                    if not king_found[2]:
-                        checkBL.append((mod_i+i+1) * 8 + (mod_j-i-1))
-                elif valid_moves[i+ul+ur] == -1:
-                    attacking[i+ul+ur] = -1 * ((mod_i+i+1) * 8 + (mod_j-i-1))
-                if valid_moves[i+ul+ur] != 1:
-                    check_king_found[2] = False
-            # calculate bottom right
-            if i < br:
-                if valid_moves[i+ul+ur+bl] == 1:
-                    attacking[i+ul+ur+bl] = (mod_i+i+1) * 8 + (mod_j+i+1)
-                    if not king_found[3]:
-                        checkBR.append((mod_i+i+1) * 8 + (mod_j+i+1))
-                elif valid_moves[i+ul+ur+bl] == -1:
-                    attacking[i+ul+ur+bl] = -1 * ((mod_i+i+1) * 8 + (mod_j+i+1))
-                if valid_moves[i+ul+ur+bl] != 1:
-                    check_king_found[3] = False
-
-        if king_found[0]:
-            check = checkUL.copy()
-        elif king_found[1]:
-            check = checkUR.copy()
-        elif king_found[2]:
-            check = checkBL.copy()
-        elif king_found[3]:
-            check = checkBR.copy()
-        else:
-            check = []
-        if True in king_found:
-            check.append(mod_i * 8 + mod_j)
-
-        return attacking, check
-
-    def calc_attacking(self, pieces):
-        self.attacking, check = self.calc_attacking_public(self.valid_moves, pieces)
-
-        return check
+        self.valid_moves, self.attacking, new_check = self.valid_positions_public(board, check, king)
+        return new_check
 
 class Queen(Piece):
     def __init__(self, i, j, side):
@@ -515,23 +355,20 @@ class Queen(Piece):
 
     def valid_positions(self, board, check, king):
         self.valid_moves = [0] * 14 + [0] * 13
+        self.attacking = ['x'] * 14 + ['x'] * 13
+        new_check = []
         
         rook = Rook(self.i, self.j, self.side)
         bishop = Bishop(self.i, self.j, self.side)
-        self.valid_moves[:14] = rook.valid_positions_public(board, check, king)
-        self.valid_moves[14:] = bishop.valid_positions_public(board, check, king)
 
-    def calc_attacking(self, pieces):
-        self.attacking = ['x'] * 14 + ['x'] * 13
+        self.valid_moves[:14], self.attacking[:14], nc = rook.valid_positions_public(board, check, king)
+        if nc:
+            new_check.append(nc)
+        self.valid_moves[14:], self.attacking[14:], nc = bishop.valid_positions_public(board, check, king)
+        if nc:
+            new_check.append(nc)
 
-        rook = Rook(self.i, self.j, self.side)
-        bishop = Bishop(self.i, self.j, self.side)
-        self.attacking[:14], checkR = rook.calc_attacking_public(self.valid_moves[:14], pieces)
-        self.attacking[14:], checkB = bishop.calc_attacking_public(self.valid_moves[14:], pieces)
-
-        check = checkR.copy()
-        check.extend(checkB)
-        return check
+        return new_check
 
 class King(Piece):
     def __init__(self, i, j, side):
@@ -543,6 +380,7 @@ class King(Piece):
 
     def valid_positions(self, board, pieces):
         self.valid_moves = [0] * 8
+        self.attacking = ['x'] * 8
 
         possible = ['x'] * 8
         index = 0
@@ -552,6 +390,7 @@ class King(Piece):
                     continue
 
                 if self.valid_position(self.i + self.side * i, self.j + self.side * j):
+                        self.attacking[index] = (self.i + self.side * i) * 8 + (self.j + self.side * j)
                         if self.occupied(self.i + self.side * i, self.j + self.side * j, board, self.side) <= 0:
                             possible[index] = (self.i + self.side * i) * 8 + (self.j + self.side * j)
                         elif self.occupied(self.i + self.side * i, self.j + self.side * j, board, self.side) > 0:
@@ -578,18 +417,5 @@ class King(Piece):
                 else:
                     self.valid_moves[i] = -1
 
-    def calc_attacking(self, board):
-        self.attacking = ['x'] * 8
-        index = 0
-        for i in range(-1, 2):
-            for j in range(-1, 2):
-                if i == 0 and j == 0:
-                    continue
-                else:
-                    if self.valid_moves[index] >= 0:
-                        self.attacking[index] = (self.i + self.side * i) * 8 + (self.j + self.side * j) 
-                    elif self.valid_moves[index] < 0:
-                        self.attacking[index] = -1 * ((self.i + self.side * i) * 8 + (self.j + self.side * j))
-                    index += 1
 
             

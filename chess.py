@@ -159,14 +159,12 @@ class Chess:
         for piece in self.pieces:
             if isinstance(piece, P.King):
                 piece.valid_positions(self.board0, self.pieces)
-                piece.calc_attacking(self.board0)
 
             else:
                 if piece.side == -1:
                     piece.valid_positions(self.board0, self.check, self.pieces[-1])
                 else:
                     piece.valid_positions(self.board0, self.check, self.pieces[-2])
-                piece.calc_attacking(self.pieces)
 
     def position_print0(self):
         print('    ', end='')
@@ -310,15 +308,13 @@ class Chess:
                         if isinstance(d, P.King):
                             continue
                         if d.side == -1:
-                            d.valid_positions(self.board0, self.check, self.pieces[-1])
+                            chk = d.valid_positions(self.board0, self.check, self.pieces[-1])
                         else:
-                            d.valid_positions(self.board0, self.check, self.pieces[-2])
-                        self.check_tmp.extend(d.calc_attacking(self.pieces))
+                            chk = d.valid_positions(self.board0, self.check, self.pieces[-2])
+                        self.check_tmp.extend(chk)
                         
                     self.pieces[-2].valid_positions(self.board0, self.pieces)
-                    self.pieces[-2].calc_attacking(self.board0)
                     self.pieces[-1].valid_positions(self.board0, self.pieces)
-                    self.pieces[-1].calc_attacking(self.board0)
 
                     self.check = self.check_tmp.copy()
                     self.check_tmp = []
@@ -331,7 +327,6 @@ class Chess:
                             d.valid_positions(self.board0, self.check, self.pieces[-1])
                         else:
                             d.valid_positions(self.board0, self.check, self.pieces[-2])
-                        d.calc_attacking(self.pieces)
 
                     win = self.win(self.pieces, player_side, self.check)
                     if win == 1:
