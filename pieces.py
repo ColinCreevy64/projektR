@@ -259,20 +259,20 @@ class Bishop(Piece):
         if self.valid_position(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1)):
             if occ == -1:
                 if check:
-                    if ((self.i + useX * self.side * (increment+1)) * 8 + (useY * self.side * (increment+1))) in check:
+                    if ((self.i + useX * self.side * (increment+1)) * 8 + (self.j + useY * self.side * (increment+1))) in check:
                         valid_moves[checked + increment] = 1
-                        attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (useY * self.side * (increment+1))
+                        attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (self.j + useY * self.side * (increment+1))
                 else:
                     valid_moves[checked + increment] = 1
-                    attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (useY * self.side * (increment+1))
+                    attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (self.j + useY * self.side * (increment+1))
             else:
                 if check:
-                    if ((self.i + useX * self.side * (increment+1)) * 8 + (useY * self.side * (increment+1))) in check:
+                    if ((self.i + useX * self.side * (increment+1)) * 8 + (self.j + useY * self.side * (increment+1))) in check:
                         valid_moves[checked + increment] = -1
-                        attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (useY * self.side * (increment+1))
+                        attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (self.j + useY * self.side * (increment+1))
                 else:
                     valid_moves[checked + increment] = -1
-                    attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (useY * self.side * (increment+1))
+                    attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (self.j + useY * self.side * (increment+1))
         increment += 1
         if self.valid_position(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1)):
             if self.i + useX * self.side * increment == king.i and self.j + useY * self.side * increment == king.j:
@@ -282,16 +282,16 @@ class Bishop(Piece):
         increment -= 1
         for i in range(increment):
             if check:
-                if ((self.i + useX * self.side * i) * 8 + (useY * self.side * i)) in check:
+                if ((self.i + useX * self.side * i) * 8 + (self.j + useY * self.side * i)) in check:
                     valid_moves[checked + i] = 1
-                    attacking[checked + i] = (self.i + useX * self.side * i) * 8 + (useY * self.side * i)
+                    attacking[checked + i] = (self.i + useX * self.side * i) * 8 + (self.j + useY * self.side * i)
                     if new_check:
-                        new_check.append((self.i + useX * self.side * i) * 8 + (useY * self.side * i))
+                        new_check.append((self.i + useX * self.side * i) * 8 + (self.j + useY * self.side * i))
             else:
                 valid_moves[checked + i] = 1
-                attacking[checked + i] = (self.i + useX * self.side * i) * 8 + (useY * self.side * i)
+                attacking[checked + i] = (self.i + useX * self.side * i) * 8 + (self.j + useY * self.side * i)
                 if new_check:
-                    new_check.append((self.i + useX * self.side * i) * 8 + (useY * self.side * i))
+                    new_check.append((self.i + useX * self.side * i) * 8 + (self.j + useY * self.side * i))
 
         if useX == -1 and useY == -1:
             if self.side == -1:

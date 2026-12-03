@@ -6,6 +6,7 @@ import pieces as P
             (8 + 6*12 + 8) + 4 * (2 + 6*3 + 2) + (3 + 6*4 + 3) = 206
 
         rook 
+        check by lines, from position outward
             64*14 = 896
 
         knight
@@ -220,16 +221,15 @@ class Chess:
         i = 7 - (int(move[0][1]) - 1)
         j = ord(move[0][0]) - ord('A')
 
+        k = 7 - (int(move[2][1]) - 1)
+        l = ord(move[2][0]) - ord('A')        
+
+        print(i, j)
+
         for piece in self.pieces:
             if piece.i == i and piece.j == j:
                 if piece.show == move[1]:
-                    k = 7 - (int(move[2][1]) - 1)
-                    l = ord(move[2][0]) - ord('A') 
-                    if piece.side == -1:
-                        k = 7 - k
-                        l = 7 - l
-
-                    if k * 8 + l in piece.attacking:
+                    if (k * 8 + l) in piece.attacking:
                         move_index = piece.attacking.index(k * 8 + l)
 
                         return piece.abs-1, i, j, move_index
@@ -264,7 +264,6 @@ class Chess:
 
     def win(self, pieces, side, check):
         # win -> 1, draw -> 0, continue -> -1
-        print(check, pieces[-2].valid_moves)
 
         if check:
             if side == -1:
@@ -318,7 +317,6 @@ class Chess:
 
                     self.check = self.check_tmp.copy()
                     self.check_tmp = []
-
 
                     for d in self.pieces:
                         if isinstance(d, P.King):
