@@ -114,18 +114,18 @@ class Rook(Piece):
             if occ == -1:
                 if check:
                     if ((self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)) in check:
-                        valid_moves[checked + increment] = 1
+                        valid_moves[checked + increment - 1] = 1
                 else:
-                    valid_moves[checked + increment] = 1
+                    valid_moves[checked + increment - 1] = 1
             else:
                 if check:
                     if ((self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)) in check:
-                        valid_moves[checked + increment] = -1
+                        valid_moves[checked + increment - 1] = -1
                 else:
-                    valid_moves[checked + increment] = -1
+                    valid_moves[checked + increment -1] = -1
         if self.valid_position(self.i + useX * self.side * (increment + 1),  self.j + useY * self.side * (increment + 1)):
             if self.i + useX * self.side * increment == king.i and  self.j + useY * self.side * increment == king.j:
-                valid_moves[checked + increment + 1] = 1        # summnjivo
+                valid_moves[checked + increment] = -1        
         if useX:              
             for i in range(self.i - useX * self.side * increment, self.i, -1 * useX * self.side):      
                 if check:
