@@ -324,6 +324,10 @@ class Chess:
                         else:
                             d.valid_positions(self.board0, self.check, self.pieces[-2])
 
+                    print(self.check)
+                    print(self.pieces[-2])
+                    print(self.pieces[-2].valid_moves)
+
                     win = self.win(self.pieces, player_side, self.check)
                     if win == 1:
                         return player_side

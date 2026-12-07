@@ -121,19 +121,14 @@ class Rook(Piece):
                 else:
                     valid_moves[checked + increment - 1] = -1
                     attacking[checked + increment - 1] = (self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)
-        if self.valid_position(self.i + useX * self.side * (increment + 1),  self.j + useY * self.side * (increment + 1)):
-            if self.i + useX * self.side * increment == king.i and self.j + useY * self.side * increment == king.j:
+        if self.i + useX * self.side * increment == king.i and self.j + useY * self.side * increment == king.j:
+            if self.valid_position(self.i + useX * self.side * (increment + 1),  self.j + useY * self.side * (increment + 1)):
                 valid_moves[checked + increment] = -1
                 attacking[checked + increment] = (self.i + useX * self.side * (increment + 1)) * 8 + (self.j + useY * self.side * (increment + 1))
-                new_check.append(self.i * 8 + self.j)
+            new_check.append(self.i * 8 + self.j)
         increment -= 1
         if useX:              
             for i in range(increment):  
-                print(self)
-                print(useX)
-                print(increment)
-                print(checked)
-                print(i) 
                 if check:
                     if ((self.i + useX * self.side * (i + 1)) * 8 + self.j) in check:
                         valid_moves[checked + i] = 1
@@ -158,11 +153,6 @@ class Rook(Piece):
 
         elif useY:              
             for i in range(increment):
-                print(self)
-                print(useY)
-                print(increment)
-                print(checked)
-                print(i)
                 if check:
                     if (self.i * 8 + (self.j + useY * self.side * (i + 1))) in check:
                         valid_moves[checked + i] = 1
@@ -285,11 +275,11 @@ class Bishop(Piece):
                     valid_moves[checked + increment] = -1
                     attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (self.j + useY * self.side * (increment+1))
         increment += 1
-        if self.valid_position(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1)):
-            if self.i + useX * self.side * increment == king.i and self.j + useY * self.side * increment == king.j:
+        if self.i + useX * self.side * increment == king.i and self.j + useY * self.side * increment == king.j:
+            if self.valid_position(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1)):
                 valid_moves[checked + increment + 1] = -1
                 attacking[checked + increment + 1] = (self.i + useX * self.side * (increment + 1)) + (self.j + useY * self.side * (increment + 1))
-                new_check.append(self.i * 8 + self.j)
+            new_check.append(self.i * 8 + self.j)
 
         for i in range(1, increment):
             if check:
@@ -379,10 +369,6 @@ class Queen(Piece):
         if nc:
             new_check.append(nc)
 
-        print(self)
-        print(self.valid_moves)
-        print(self.attacking)
-
         return new_check
 
 class King(Piece):
@@ -432,9 +418,6 @@ class King(Piece):
                 else:
                     self.valid_moves[i] = -1
 
-        print(self)
-        print(self.valid_moves)
-        print(self.attacking)
 
 
             
