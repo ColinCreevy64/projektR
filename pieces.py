@@ -36,6 +36,7 @@ class Pawn(Piece):
         self.valid_moves = [0] * 4
         self.attacking = ['x'] * 4
         new_check = []
+        prevent_mate = False
 
         if not check:
             for i in range(3):
@@ -65,6 +66,7 @@ class Pawn(Piece):
                     self.valid_moves[i] = -1
                     self.attacking[i] = (self.i-self.side) * 8 + (self.j+self.side*(-1+i))
             if self.valid_moves[0] and self.occupied(self.i-self.side, self.j-self.side, board, self.side) == -1 and ((self.i-self.side) * 8 + (self.j-(self.side))) in check:
+                prevent_mate = True
                 self.valid_moves[0] = 1
                 if self.i-self.side == king.i and self.j-self.side == king.j:
                     new_check.append(self.i * 8 + self.j)
@@ -81,7 +83,7 @@ class Pawn(Piece):
                 if self.occupied(self.i-self.side, self.j, board, self.side) == 0 and self.occupied(self.i-self.side*2, self.j, board, self.side) == 0 and ((self.i-self.side*2) * 8 + self.j) in check:
                     self.valid_moves[3] = 1
 
-        return new_check
+        return new_check, prevent_mate
 
 class Rook(Piece):
     def __init__(self, i, j, side):
@@ -93,9 +95,10 @@ class Rook(Piece):
 
     def check_side(self, valid_moves, useX, useY, checked, board, king, check, attacking):
         new_check = []
+        prevent_mate = False
 
         if checked == len(self.valid_moves):
-            return valid_moves, checked, attacking, new_check
+            return valid_moves, checked, attacking, new_check, prevent_mate
         
         # check 
         increment = 0
@@ -108,6 +111,7 @@ class Rook(Piece):
             if occ == -1:
                 if check:
                     if ((self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)) in check:
+                        prevent_mate = True
                         valid_moves[checked + increment - 1] = 1
                         attacking[checked + increment - 1] = (self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)
                 else:
@@ -116,6 +120,7 @@ class Rook(Piece):
             else:
                 if check:
                     if ((self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)) in check:
+                        prevent_mate = True
                         valid_moves[checked + increment - 1] = -1
                         attacking[checked + increment - 1] = (self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)
                 else:
@@ -131,6 +136,7 @@ class Rook(Piece):
             for i in range(increment):  
                 if check:
                     if ((self.i + useX * self.side * (i + 1)) * 8 + self.j) in check:
+                        prevent_mate = True
                         valid_moves[checked + i] = 1
                         attacking[checked + i] = (self.i + useX * self.side * (i + 1)) * 8 + self.j
                         if new_check:
@@ -155,6 +161,7 @@ class Rook(Piece):
             for i in range(increment):
                 if check:
                     if (self.i * 8 + (self.j + useY * self.side * (i + 1))) in check:
+                        prevent_mate = True
                         valid_moves[checked + i] = 1
                         attacking[checked + i] = self.i * 8 + (self.j + useY * self.side * (i + 1))
                         if new_check:
@@ -175,36 +182,46 @@ class Rook(Piece):
                 else:
                     checked += self.j                
 
-        return valid_moves, checked, attacking, new_check
+        return valid_moves, checked, attacking, new_check, prevent_mate
 
     def valid_positions_public(self, board, check, king):
         valid_moves = [0] * 14
         attacking = ['x'] * 14
         checked = 0
         new_check = []
-        # check above
-        valid_moves, checked, attacking, nc = self.check_side(valid_moves, -1, 0, checked, board, king, check, attacking)
-        if nc:
-            new_check = nc.copy()
-        # check right
-        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 0, 1, checked, board, king, check, attacking)
-        if nc:
-            new_check = nc.copy()
-        # check left
-        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 0, -1, checked, board, king, check, attacking)
-        if nc:
-            new_check = nc.copy()
-        # check below
-        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 1, 0, checked, board, king, check, attacking)
-        if nc:
-            new_check = nc.copy()
+        prevent_mate = False
 
-        return valid_moves, attacking, new_check
+        # check above
+        valid_moves, checked, attacking, nc, pm = self.check_side(valid_moves, -1, 0, checked, board, king, check, attacking)
+        if nc:
+            new_check = nc.copy()
+        if pm:
+            prevent_mate = True
+        # check right
+        valid_moves, checked, attacking, nc, pm = self.check_side(valid_moves, 0, 1, checked, board, king, check, attacking)
+        if nc:
+            new_check = nc.copy()
+        if pm:
+            prevent_mate = True
+        # check left
+        valid_moves, checked, attacking, nc, pm = self.check_side(valid_moves, 0, -1, checked, board, king, check, attacking)
+        if nc:
+            new_check = nc.copy()
+        if pm:
+            prevent_mate = True
+        # check below
+        valid_moves, checked, attacking, nc, pm = self.check_side(valid_moves, 1, 0, checked, board, king, check, attacking)
+        if nc:
+            new_check = nc.copy()
+        if pm:
+            prevent_mate = True
+
+        return valid_moves, attacking, new_check, prevent_mate
 
     def valid_positions(self, board, check, king):
-        self.valid_moves, self.attacking, new_check = self.valid_positions_public(board, check, king)
+        self.valid_moves, self.attacking, new_check, prevent_mate = self.valid_positions_public(board, check, king)
 
-        return new_check
+        return new_check, prevent_mate
 
 class Knight(Piece):
     def __init__(self, i, j, side):
@@ -218,6 +235,7 @@ class Knight(Piece):
         self.valid_moves = [0] * 8
         self.attacking = ['x'] * 8
         new_check = []
+        prevent_mate = False
 
         possible_moves = [[self.i-(self.side * 2), self.j-(self.side * 1)], [self.i-(self.side * 2), self.j+(self.side * 1)], [self.i-(self.side * 1), self.j-(self.side * 2)], [self.i-(self.side * 1), self.j+(self.side * 2)], [self.i+(self.side * 1), self.j-(self.side * 2)], [self.i+(self.side * 1), self.j+(self.side * 2)], [self.i+(self.side * 2), self.j-(self.side * 1)], [self.i+(self.side * 2), self.j+(self.side * 1)]]
 
@@ -228,6 +246,7 @@ class Knight(Piece):
                 if self.occupied(possible_moves[i][0], possible_moves[i][1], board, self.side) <= 0:
                     if check:
                         if (possible_moves[i][0] * 8 + possible_moves[i][1]) in check:
+                            prevent_mate = True
                             self.valid_moves[i] = 1
                     else:
                         self.valid_moves[i] = 1
@@ -235,7 +254,7 @@ class Knight(Piece):
                     if possible_moves[i][0] == king.i and possible_moves[i][1] == king.j:
                         check.append(self.i * 8 + self.j)
 
-        return new_check
+        return new_check, prevent_mate
 
 class Bishop(Piece):
     def __init__(self, i, j, side):
@@ -248,9 +267,10 @@ class Bishop(Piece):
     def check_side(self, valid_moves, useX, useY, checked, board, king, check, attacking):
         increment = 0
         new_check = []
+        prevent_mate = False
 
         if checked == len(self.valid_moves):
-            return valid_moves, checked, attacking, new_check
+            return valid_moves, checked, attacking, new_check, prevent_mate
 
         # check 
         occ = self.occupied(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1), board, self.side)
@@ -261,6 +281,7 @@ class Bishop(Piece):
             if occ == -1:
                 if check:
                     if ((self.i + useX * self.side * (increment+1)) * 8 + (self.j + useY * self.side * (increment+1))) in check:
+                        prevent_mate = True
                         valid_moves[checked + increment] = 1
                         attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (self.j + useY * self.side * (increment+1))
                 else:
@@ -269,6 +290,7 @@ class Bishop(Piece):
             else:
                 if check:
                     if ((self.i + useX * self.side * (increment+1)) * 8 + (self.j + useY * self.side * (increment+1))) in check:
+                        prevent_mate = True
                         valid_moves[checked + increment] = -1
                         attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (self.j + useY * self.side * (increment+1))
                 else:
@@ -284,6 +306,7 @@ class Bishop(Piece):
         for i in range(1, increment):
             if check:
                 if ((self.i + useX * self.side * i) * 8 + (self.j + useY * self.side * i)) in check:
+                    prevent_mate = True
                     valid_moves[checked + i - 1] = 1
                     attacking[checked + i - 1] = (self.i + useX * self.side * i) * 8 + (self.j + useY * self.side * i)
                     if new_check:
@@ -315,36 +338,46 @@ class Bishop(Piece):
             else:
                 checked += min(7 - self.i, 7 - self.j)
 
-        return valid_moves, checked, attacking, new_check
+        return valid_moves, checked, attacking, new_check, prevent_mate
 
     def valid_positions_public(self, board, check, king):
         valid_moves = [0] * 13
         attacking = ['x'] * 13
         checked = 0
         new_check = []
+        prevent_mate = False
 
         # check upper left
-        valid_moves, checked, attacking, nc = self.check_side(valid_moves, -1, -1, checked, board, king, check, attacking)
+        valid_moves, checked, attacking, nc, pm = self.check_side(valid_moves, -1, -1, checked, board, king, check, attacking)
         if nc:
             new_check = nc.copy()
+        if pm:
+            prevent_mate = True
         # check upper right
-        valid_moves, checked, attacking, nc = self.check_side(valid_moves, -1, 1, checked, board, king, check, attacking)
+        valid_moves, checked, attacking, nc, pm = self.check_side(valid_moves, -1, 1, checked, board, king, check, attacking)
         if nc:
             new_check = nc.copy()
+        if pm:
+            prevent_mate = True
         # check lower left
-        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 1, -1, checked, board, king, check, attacking)
+        valid_moves, checked, attacking, nc, pm = self.check_side(valid_moves, 1, -1, checked, board, king, check, attacking)
         if nc:
             new_check = nc.copy()
+        if pm:
+            prevent_mate = True
         # check lower right
-        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 1, 1, checked, board, king, check, attacking)
+        valid_moves, checked, attacking, nc, pm = self.check_side(valid_moves, 1, 1, checked, board, king, check, attacking)
         if nc:
             new_check = nc.copy()
+        if pm:
+            prevent_mate = True
 
-        return valid_moves, attacking, new_check
+        return valid_moves, attacking, new_check, prevent_mate
 
     def valid_positions(self, board, check, king):
-        self.valid_moves, self.attacking, new_check = self.valid_positions_public(board, check, king)
-        return new_check
+        self.valid_moves, self.attacking, new_check, prevent_mate = self.valid_positions_public(board, check, king)
+
+        return new_check, prevent_mate
 
 class Queen(Piece):
     def __init__(self, i, j, side):
@@ -358,18 +391,23 @@ class Queen(Piece):
         self.valid_moves = [0] * 14 + [0] * 13
         self.attacking = ['x'] * 14 + ['x'] * 13
         new_check = []
+        prevent_mate = False
         
         rook = Rook(self.i, self.j, self.side)
         bishop = Bishop(self.i, self.j, self.side)
 
-        self.valid_moves[:14], self.attacking[:14], nc = rook.valid_positions_public(board, check, king)
+        self.valid_moves[:14], self.attacking[:14], nc, pm = rook.valid_positions_public(board, check, king)
         if nc:
-            new_check.append(nc)
-        self.valid_moves[14:], self.attacking[14:], nc = bishop.valid_positions_public(board, check, king)
+            new_check.extend(nc)
+        if pm:
+            prevent_mate = True
+        self.valid_moves[14:], self.attacking[14:], nc, pm = bishop.valid_positions_public(board, check, king)
         if nc:
-            new_check.append(nc)
+            new_check.extend(nc)
+        if pm:
+            prevent_mate = True
 
-        return new_check
+        return new_check, prevent_mate
 
 class King(Piece):
     def __init__(self, i, j, side):

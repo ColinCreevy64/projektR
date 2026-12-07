@@ -305,9 +305,9 @@ class Chess:
                         if isinstance(d, P.King):
                             continue
                         if d.side == -1:
-                            chk = d.valid_positions(self.board0, self.check, self.pieces[-1])
+                            chk, _ = d.valid_positions(self.board0, self.check, self.pieces[-1])
                         else:
-                            chk = d.valid_positions(self.board0, self.check, self.pieces[-2])
+                            chk, _ = d.valid_positions(self.board0, self.check, self.pieces[-2])
                         self.check_tmp.extend(chk)
                         
                     self.pieces[-2].valid_positions(self.board0, self.pieces)
@@ -319,16 +319,14 @@ class Chess:
                     for d in self.pieces:
                         if isinstance(d, P.King):
                             continue
-                        if d.side == -1:
-                            d.valid_positions(self.board0, self.check, self.pieces[-1])
-                        else:
-                            d.valid_positions(self.board0, self.check, self.pieces[-2])
+                        if d.side == -1 and player_side == 1:
+                            _, prevent_mate = d.valid_positions(self.board0, self.check, self.pieces[-1])
+                        elif d.side == 1 and player_side == -1:
+                            _, prevent_mate = d.valid_positions(self.board0, self.check, self.pieces[-2])
 
-                    print(self.check)
-                    print(self.pieces[-2])
-                    print(self.pieces[-2].valid_moves)
-
-                    win = self.win(self.pieces, player_side, self.check)
+                    win = 2
+                    if not prevent_mate:
+                        win = self.win(self.pieces, player_side, self.check)
                     if win == 1:
                         return player_side
                     elif win == 0:
