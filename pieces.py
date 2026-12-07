@@ -119,32 +119,33 @@ class Rook(Piece):
                         valid_moves[checked + increment - 1] = -1
                         attacking[checked + increment - 1] = (self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)
                 else:
-                    valid_moves[checked + increment -1] = -1
+                    valid_moves[checked + increment - 1] = -1
                     attacking[checked + increment - 1] = (self.i + useX * self.side * increment) * 8 + (self.j + useY * self.side * increment)
         if self.valid_position(self.i + useX * self.side * (increment + 1),  self.j + useY * self.side * (increment + 1)):
             if self.i + useX * self.side * increment == king.i and self.j + useY * self.side * increment == king.j:
                 valid_moves[checked + increment] = -1
                 attacking[checked + increment] = (self.i + useX * self.side * (increment + 1)) * 8 + (self.j + useY * self.side * (increment + 1))
                 new_check.append(self.i * 8 + self.j)
+        increment -= 1
         if useX:              
-            for i in range(self.i, self.i - useX * self.side * increment, -useX * self.side):  
+            for i in range(increment):  
                 print(self)
                 print(useX)
                 print(increment)
                 print(checked)
                 print(i) 
                 if check:
-                    if ((self.i - useX * self.side * increment) * 8 + self.j) in check:
+                    if ((self.i + useX * self.side * (i + 1)) * 8 + self.j) in check:
                         valid_moves[checked + i] = 1
-                        attacking[checked + i] = (self.i - useX * self.side * increment) * 8 + self.j
+                        attacking[checked + i] = (self.i + useX * self.side * (i + 1)) * 8 + self.j
                         if new_check:
-                            new_check.append((self.i - useX * self.side * increment) * 8 + self.j)
+                            new_check.append((self.i + useX * self.side * (i + 1)) * 8 + self.j)
                 else:
                     valid_moves[checked + i] = 1 
-                    attacking[checked + i] = (self.i - useX * self.side * increment) * 8 + self.j  
+                    attacking[checked + i] = (self.i + useX * self.side * (i + 1)) * 8 + self.j  
                     if new_check:
-                        new_check.append((self.i - useX * self.side * increment) * 8 + self.j)                 
-            if useX == -1:
+                        new_check.append((self.i + useX * self.side * (i + 1)) * 8 + self.j)                 
+            if useX == 1:
                 if self.side == -1:
                     checked += self.i
                 else:
@@ -156,24 +157,24 @@ class Rook(Piece):
                     checked += self.i
 
         elif useY:              
-            for i in range(self.j, self.j - useY * self.side * increment, -useY * self.side):
+            for i in range(increment):
                 print(self)
                 print(useY)
                 print(increment)
                 print(checked)
                 print(i)
                 if check:
-                    if (self.i * 8 + (self.j - useY * self.side * increment)) in check:
+                    if (self.i * 8 + (self.j + useY * self.side * (i + 1))) in check:
                         valid_moves[checked + i] = 1
-                        attacking[checked + i] = self.i * 8 + (self.j - useY * self.side * increment)
+                        attacking[checked + i] = self.i * 8 + (self.j + useY * self.side * (i + 1))
                         if new_check:
-                            new_check.append(self.i * 8 + (self.j - useY * self.side * increment))
+                            new_check.append(self.i * 8 + (self.j + useY * self.side * (i + 1)))
                 else:
                     valid_moves[checked + i] = 1
-                    attacking[checked + i] = self.i * 8 + (self.j - useY * self.side * increment)
+                    attacking[checked + i] = self.i * 8 + (self.j + useY * self.side * (i + 1))
                     if new_check:
-                        new_check.append(self.i * 8 + (self.j - useY * self.side * increment))
-            if useY == -1:
+                        new_check.append(self.i * 8 + (self.j + useY * self.side * (i + 1)))
+            if useY == 1:
                 if self.side == -1:
                     checked += self.j
                 else:
@@ -192,19 +193,19 @@ class Rook(Piece):
         checked = 0
         new_check = []
         # check above
-        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 1, 0, checked, board, king, check, attacking)
-        if nc:
-            new_check = nc.copy()
-        # check left
-        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 0, 1, checked, board, king, check, attacking)
+        valid_moves, checked, attacking, nc = self.check_side(valid_moves, -1, 0, checked, board, king, check, attacking)
         if nc:
             new_check = nc.copy()
         # check right
+        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 0, 1, checked, board, king, check, attacking)
+        if nc:
+            new_check = nc.copy()
+        # check left
         valid_moves, checked, attacking, nc = self.check_side(valid_moves, 0, -1, checked, board, king, check, attacking)
         if nc:
             new_check = nc.copy()
         # check below
-        valid_moves, checked, attacking, nc = self.check_side(valid_moves, -1, 0, checked, board, king, check, attacking)
+        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 1, 0, checked, board, king, check, attacking)
         if nc:
             new_check = nc.copy()
 
