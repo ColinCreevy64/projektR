@@ -252,7 +252,7 @@ class Knight(Piece):
                         self.valid_moves[i] = 1
 
                     if possible_moves[i][0] == king.i and possible_moves[i][1] == king.j:
-                        check.append(self.i * 8 + self.j)
+                        new_check.append(self.i * 8 + self.j)
 
         return new_check, prevent_mate
 

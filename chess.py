@@ -251,15 +251,6 @@ class Chess:
 
         return False
 
-    def calc_dependencies(self, i, j):
-        dependent = []
-
-        for piece in self.pieces:
-            if (i * 8 + j) in piece.attacking or -1 * (i * 8 + j) in piece.attacking:
-                dependent.append(piece)
-
-        return dependent
-
     def win(self, pieces, side, check):
         # win -> 1, draw -> 0, continue -> -1
 
@@ -300,13 +291,13 @@ class Chess:
                     p.j = l
                     self.board0[p.i * 8 + p.j] = p.side * p.abs
                     self.board1[(7-p.i) * 8 + (7-p.j)] = -1 * p.side * p.abs
-
-                    for d in dependent:
+                    
+                    for d in self.pieces:
                         if isinstance(d, P.King):
                             continue
                         if d.side == -1:
                             chk, _ = d.valid_positions(self.board0, self.check, self.pieces[-1])
-                        else:
+                        elif d.side == 1:
                             chk, _ = d.valid_positions(self.board0, self.check, self.pieces[-2])
                         self.check_tmp.extend(chk)
                         
@@ -316,6 +307,7 @@ class Chess:
                     self.check = self.check_tmp.copy()
                     self.check_tmp = []
 
+                    prevent_mate = False
                     for d in self.pieces:
                         if isinstance(d, P.King):
                             continue
@@ -325,6 +317,7 @@ class Chess:
                             _, prevent_mate = d.valid_positions(self.board0, self.check, self.pieces[-2])
 
                     win = 2
+                    print(self.check)
                     if not prevent_mate:
                         win = self.win(self.pieces, player_side, self.check)
                     if win == 1:
