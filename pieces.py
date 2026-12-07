@@ -65,14 +65,16 @@ class Pawn(Piece):
                 if self.valid_position(self.i-self.side, self.j+self.side*(-1+i)):
                     self.valid_moves[i] = -1
                     self.attacking[i] = (self.i-self.side) * 8 + (self.j+self.side*(-1+i))
-            if self.valid_moves[0] and self.occupied(self.i-self.side, self.j-self.side, board, self.side) == -1 and ((self.i-self.side) * 8 + (self.j-(self.side))) in check:
+            if self.valid_moves[0] and self.occupied(self.i-self.side, self.j-self.side, board, self.side) == -1 and ((self.i-self.side) * 8 + (self.j-self.side)) in check:
                 prevent_mate = True
                 self.valid_moves[0] = 1
                 if self.i-self.side == king.i and self.j-self.side == king.j:
                     new_check.append(self.i * 8 + self.j)
             if self.valid_moves[1] and self.occupied(self.i-self.side, self.j, board, self.side) == 0 and ((self.i-self.side) * 8 + self.j) in check:
+                prevent_mate = True
                 self.valid_moves[1] = 1
             if self.valid_moves[2] and self.occupied(self.i-self.side, self.j+self.side*1, board, self.side) == -1 and ((self.i-self.side) * 8 + (self.j+(self.side * 1))) in check:
+                prevent_mate = True
                 self.valid_moves[2] = 1
                 if self.i-self.side == king.i and self.j+self.side == king.j:
                     new_check.append(self.i * 8 + self.j)
@@ -81,6 +83,7 @@ class Pawn(Piece):
                 self.valid_moves[3] = -1
                 self.attacking[3] = (self.i-self.side*2) * 8 + self.j
                 if self.occupied(self.i-self.side, self.j, board, self.side) == 0 and self.occupied(self.i-self.side*2, self.j, board, self.side) == 0 and ((self.i-self.side*2) * 8 + self.j) in check:
+                    prevent_mate = True
                     self.valid_moves[3] = 1
 
         return new_check, prevent_mate

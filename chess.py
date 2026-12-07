@@ -282,9 +282,6 @@ class Chess:
                             self.pieces.remove(remove)
                             break
 
-                    dependent = self.calc_dependencies(p.i, p.j)
-                    dependent.extend(self.calc_dependencies(k, l))
-
                     self.board0[p.i * 8 + p.j] = 0
                     self.board1[(7-p.i) * 8 + (7-p.j)] = 0
                     p.i = k
@@ -308,13 +305,25 @@ class Chess:
                     self.check_tmp = []
 
                     prevent_mate = False
+                    if player_side == -1:
+                        for move in self.pieces[-1].attacking:
+                            if move in self.check:
+                                prevent_mate = True
+                    else:
+                        for move in self.pieces[-2].attacking:
+                            if move in self.check:
+                                prevent_mate = True
                     for d in self.pieces:
                         if isinstance(d, P.King):
                             continue
                         if d.side == -1 and player_side == 1:
-                            _, prevent_mate = d.valid_positions(self.board0, self.check, self.pieces[-1])
+                            _, pm = d.valid_positions(self.board0, self.check, self.pieces[-1])
+                            if pm:
+                                prevent_mate = True
                         elif d.side == 1 and player_side == -1:
-                            _, prevent_mate = d.valid_positions(self.board0, self.check, self.pieces[-2])
+                            _, pm = d.valid_positions(self.board0, self.check, self.pieces[-2])
+                            if pm:
+                                prevent_mate = True
 
                     win = 2
                     print(self.check)
