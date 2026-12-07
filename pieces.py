@@ -127,49 +127,59 @@ class Rook(Piece):
                 attacking[checked + increment] = (self.i + useX * self.side * (increment + 1)) * 8 + (self.j + useY * self.side * (increment + 1))
                 new_check.append(self.i * 8 + self.j)
         if useX:              
-            for i in range(self.i - useX * self.side * increment, self.i, -1 * useX * self.side):      
+            for i in range(self.i, self.i - useX * self.side * increment, -useX * self.side):  
+                print(self)
+                print(useX)
+                print(increment)
+                print(checked)
+                print(i) 
                 if check:
-                    if ((self.i - self.side * increment) * 8 + self.j) in check:
+                    if ((self.i - useX * self.side * increment) * 8 + self.j) in check:
                         valid_moves[checked + i] = 1
-                        attacking[checked + i] = (self.i - self.side * increment) * 8 + self.j
+                        attacking[checked + i] = (self.i - useX * self.side * increment) * 8 + self.j
                         if new_check:
-                            new_check.append((self.i - self.side * increment) * 8 + self.j)
+                            new_check.append((self.i - useX * self.side * increment) * 8 + self.j)
                 else:
                     valid_moves[checked + i] = 1 
-                    attacking[checked + i] = (self.i - self.side * increment) * 8 + self.j  
+                    attacking[checked + i] = (self.i - useX * self.side * increment) * 8 + self.j  
                     if new_check:
-                        new_check.append((self.i - self.side * increment) * 8 + self.j)                 
+                        new_check.append((self.i - useX * self.side * increment) * 8 + self.j)                 
             if useX == -1:
-                if self.side == 1:
+                if self.side == -1:
                     checked += self.i
                 else:
                     checked += 7 - self.i
             else:
-                if self.side == 1:
+                if self.side == -1:
                     checked += 7 - self.i
                 else:
-                    checkde += self.i
+                    checked += self.i
 
         elif useY:              
-            for i in range(self.j - useY * self.side * increment, self.j, -1 * useY * self.side):
+            for i in range(self.j, self.j - useY * self.side * increment, -useY * self.side):
+                print(self)
+                print(useY)
+                print(increment)
+                print(checked)
+                print(i)
                 if check:
-                    if (self.i * 8 + (self.j - self.side * increment)) in check:
+                    if (self.i * 8 + (self.j - useY * self.side * increment)) in check:
                         valid_moves[checked + i] = 1
-                        attacking[checked + i] = self.i * 8 + (self.j - self.side * increment)
+                        attacking[checked + i] = self.i * 8 + (self.j - useY * self.side * increment)
                         if new_check:
-                            new_check.append(self.i * 8 + (self.j - self.side * increment))
+                            new_check.append(self.i * 8 + (self.j - useY * self.side * increment))
                 else:
                     valid_moves[checked + i] = 1
-                    attacking[checked + i] = self.i * 8 + (self.j - self.side * increment)
+                    attacking[checked + i] = self.i * 8 + (self.j - useY * self.side * increment)
                     if new_check:
-                        new_check.append(self.i * 8 + (self.j - self.side * increment))
+                        new_check.append(self.i * 8 + (self.j - useY * self.side * increment))
             if useY == -1:
-                if self.side == 1:
+                if self.side == -1:
                     checked += self.j
                 else:
                     checked += 7 - self.j
             else:
-                if self.side == 1:
+                if self.side == -1:
                     checked += 7 - self.j
                 else:
                     checked += self.j                
@@ -182,19 +192,19 @@ class Rook(Piece):
         checked = 0
         new_check = []
         # check above
-        valid_moves, checked, attacking, nc = self.check_side(valid_moves, -1, 0, checked, board, king, check, attacking)
+        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 1, 0, checked, board, king, check, attacking)
         if nc:
             new_check = nc.copy()
         # check left
-        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 0, -1, checked, board, king, check, attacking)
-        if nc:
-            new_check = nc.copy()
-        # check right
         valid_moves, checked, attacking, nc = self.check_side(valid_moves, 0, 1, checked, board, king, check, attacking)
         if nc:
             new_check = nc.copy()
+        # check right
+        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 0, -1, checked, board, king, check, attacking)
+        if nc:
+            new_check = nc.copy()
         # check below
-        valid_moves, checked, attacking, nc = self.check_side(valid_moves, 1, 0, checked, board, king, check, attacking)
+        valid_moves, checked, attacking, nc = self.check_side(valid_moves, -1, 0, checked, board, king, check, attacking)
         if nc:
             new_check = nc.copy()
 
@@ -279,17 +289,17 @@ class Bishop(Piece):
                 valid_moves[checked + increment + 1] = -1
                 attacking[checked + increment + 1] = (self.i + useX * self.side * (increment + 1)) + (self.j + useY * self.side * (increment + 1))
                 new_check.append(self.i * 8 + self.j)
-        increment -= 1
-        for i in range(increment):
+
+        for i in range(1, increment):
             if check:
                 if ((self.i + useX * self.side * i) * 8 + (self.j + useY * self.side * i)) in check:
-                    valid_moves[checked + i] = 1
-                    attacking[checked + i] = (self.i + useX * self.side * i) * 8 + (self.j + useY * self.side * i)
+                    valid_moves[checked + i - 1] = 1
+                    attacking[checked + i - 1] = (self.i + useX * self.side * i) * 8 + (self.j + useY * self.side * i)
                     if new_check:
                         new_check.append((self.i + useX * self.side * i) * 8 + (self.j + useY * self.side * i))
             else:
-                valid_moves[checked + i] = 1
-                attacking[checked + i] = (self.i + useX * self.side * i) * 8 + (self.j + useY * self.side * i)
+                valid_moves[checked + i - 1] = 1
+                attacking[checked + i - 1] = (self.i + useX * self.side * i) * 8 + (self.j + useY * self.side * i)
                 if new_check:
                     new_check.append((self.i + useX * self.side * i) * 8 + (self.j + useY * self.side * i))
 
@@ -368,6 +378,10 @@ class Queen(Piece):
         if nc:
             new_check.append(nc)
 
+        print(self)
+        print(self.valid_moves)
+        print(self.attacking)
+
         return new_check
 
 class King(Piece):
@@ -393,7 +407,7 @@ class King(Piece):
                         self.attacking[index] = (self.i + self.side * i) * 8 + (self.j + self.side * j)
                         if self.occupied(self.i + self.side * i, self.j + self.side * j, board, self.side) <= 0:
                             possible[index] = (self.i + self.side * i) * 8 + (self.j + self.side * j)
-                        elif self.occupied(self.i + self.side * i, self.j + self.side * j, board, self.side) > 0:
+                        else:
                             possible[index] = -1 * ((self.i + self.side * i) * 8 + (self.j + self.side * j))
                 index += 1
 
@@ -416,6 +430,10 @@ class King(Piece):
                     self.valid_moves[i] = 1
                 else:
                     self.valid_moves[i] = -1
+
+        print(self)
+        print(self.valid_moves)
+        print(self.attacking)
 
 
             

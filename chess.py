@@ -224,8 +224,6 @@ class Chess:
         k = 7 - (int(move[2][1]) - 1)
         l = ord(move[2][0]) - ord('A')        
 
-        print(i, j)
-
         for piece in self.pieces:
             if piece.i == i and piece.j == j:
                 if piece.show == move[1]:
