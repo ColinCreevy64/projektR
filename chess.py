@@ -1,3 +1,4 @@
+import numpy as np
 from copy import deepcopy
 import pieces as P
 
@@ -21,6 +22,9 @@ class Chess:
             [[[0] * width for _ in range(8)] for _ in range(rows)]
             for rows, width in [(6,16),(8,14),(8,8),(8,13),(8,27),(8,10)]
         ]
+        self.row_count = 8
+        self.column_count = 8
+        self.action_size = sum ((8 * width * rows) for rows, width in [(6,16),(8,14),(8,8),(8,13),(8,27),(8,10)])
 
     PROMOTIONS = (5, 2, 4, 3)  # queen, rook, bishop, knight
     PROMOTION_NAMES = "QRBH"
@@ -578,6 +582,118 @@ class Chess:
         if not code:
             return -2
         return self.turn(*code,self.legal_mask(player_side), player_side)
+
+    def get_initial_state(self):
+        state = Chess(self.auto_claim_draws)
+        state.initialization()
+        return state
+
+    def get_next_state(self, state, action, player_side):
+        new_state = deepcopy(state)
+
+        piece, i, j, move_index = self.index_to_move(action)
+
+        if piece == 0:
+            i += 1
+
+        valid_moves = new_state.legal_mask(player_side)
+
+        result = new_state.turn(
+            piece, i, j, move_index,
+            valid_moves, player_side
+        )
+
+        if result == -2:
+            raise ValueError("Illegal action")
+
+        return new_state
+
+    def get_value_and_terminated(self, state, action):
+        if state.result == 2:
+            return 0, False
+
+        if state.result == 0:
+            return 0, True
+
+        return state.result * -state.player, True
+
+    def index_to_move(self, index):
+        if index < 0:
+            return False
+
+        shapes = [
+            (6, 8, 16),
+            (8, 8, 14),
+            (8, 8, 8),
+            (8, 8, 13),
+            (8, 8, 27),
+            (8, 8, 10)
+        ]
+        offset = 0
+
+        for p, piece in enumerate(shapes):
+            check = piece[0] * piece[1] * piece[2]
+            if index < (offset + check):
+                i, j, move_index = np.unravel_index(index - offset, piece)
+                return p, i, j, move_index
+            else:
+                offset += check
+
+        return False
+
+    def get_valid_moves(self, state):
+        if state.result != 2:
+            return np.zeros(self.action_size, dtype=np.uint8)
+
+        return np.concatenate([
+            (np.array(layer) == 1).reshape(-1)
+            for layer in state.legal_mask()
+        ]).astype(np.uint8)
+
+    def get_opponent(self, player):
+        return -player
+
+    def get_opponent_value(self, value):
+        return -value
+
+    def get_encoded_state(self, state):
+        board = np.array(state.board0).reshape(8, 8)
+
+        # Channels 0-12: piece positions and empty squares
+        planes = [board == i for i in range(-6, 7)]
+
+        # Channel 13: current player
+        planes.append(np.full((8, 8), state.player == 1))
+
+        # Channels 14-17: castling rights
+        for side in (1, -1):
+            for right in state.castling_rights[side]:
+                planes.append(np.full((8, 8), right))
+
+        # Channel 18: en passant target
+        en_passant = np.zeros((8, 8))
+
+        if state.en_passant is not None:
+            i, j = divmod(state.en_passant, 8)
+            en_passant[i, j] = 1
+
+        planes.append(en_passant)
+
+        # Channel 19: normalized halfmove counter
+        planes.append(
+            np.full((8, 8), min(state.halfmove_clock / 150, 1))
+        )
+
+        # Channel 20: normalized repetition counter
+        repetitions = state.position_history.get(
+            state.position_key(), 0
+        )
+
+        planes.append(
+            np.full((8, 8), min(repetitions / 5, 1))
+        )
+
+        return np.stack(planes).astype(np.float32)
 
 if __name__ == '__main__':
     chess=Chess()
