@@ -25,6 +25,7 @@ class Chess:
         self.row_count = 8
         self.column_count = 8
         self.action_size = sum ((8 * width * rows) for rows, width in [(6,16),(8,14),(8,8),(8,13),(8,27),(8,10)])
+        self.valid_moves = {}
 
     PROMOTIONS = (5, 2, 4, 3)  # queen, rook, bishop, knight
     PROMOTION_NAMES = "QRBH"
@@ -167,6 +168,8 @@ class Chess:
         return self.is_attacked(self.board0, self.board0.index(6*side), -side)
 
     def refresh_moves(self):
+        self.valid_moves.clear()
+
         kings = {p.side:p for p in self.pieces if isinstance(p, P.King)}
         for p in self.pieces:
             if isinstance(p, P.King):
@@ -334,21 +337,44 @@ class Chess:
         return self._candidate(piece, r, j, move_index, player_side) is not None
 
     def simulate_valid_moves(self, pseudo_valid, player_side):
-        valid=deepcopy(pseudo_valid)
+        valid = deepcopy(pseudo_valid)
 
-        for p, piece in enumerate(valid):
-            for r, row in enumerate(piece):
-                for c, column in enumerate(row):
-                    for m, move in enumerate(column):
-                        if move == 1 and not self.simulate_move(p, r, c, m, player_side):
-                            column[m] = -1
+        for p in self.pieces:
+            if p.side != player_side:
+                continue
+
+            piece = p.abs - 1
+            row = p.i - 1 if piece == 0 else p.i
+
+            for move_index, value in enumerate(p.valid_moves):
+
+                if value != 1:
+                    continue
+
+                candidate = self._candidate(
+                    piece,
+                    p.i,
+                    p.j,
+                    move_index,
+                    player_side
+                )
+
+                if candidate is None:
+                    valid[piece][row][p.j][move_index] = -1
+
         return valid
 
     def legal_mask(self, side=None):
         if side is None:
             side = self.player
 
-        return self.simulate_valid_moves(self.pseudo_valid_moves(side), side)
+        if side not in self.legal_cache:
+            self.valid_moves[side] = self.simulate_valid_moves(
+                self.pseudo_valid_moves(side),
+                side
+            )
+
+        return self.legal_cache[side]
 
     def move_to_code(self, move):
         move = move.upper().strip().replace("N", "H")
@@ -512,8 +538,12 @@ class Chess:
             row = i
 
         candidate=self._candidate(piece, i, j, move_index, player_side)
-        if candidate is None or valid_moves[piece][row][j][move_index] != 1:
+        if candidate is None:
             return -2
+
+        if valid_moves is not None:
+            if valid_moves[piece][row][j][move_index] != 1:
+                return -2
         
         p, t, capture, rook_move, promotion, board = candidate
         source = i * 8 + j
@@ -596,11 +626,9 @@ class Chess:
         if piece == 0:
             i += 1
 
-        valid_moves = new_state.legal_mask(player_side)
-
         result = new_state.turn(
             piece, i, j, move_index,
-            valid_moves, player_side
+            None, player_side
         )
 
         if result == -2:
