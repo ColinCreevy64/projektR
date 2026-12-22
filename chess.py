@@ -368,13 +368,13 @@ class Chess:
         if side is None:
             side = self.player
 
-        if side not in self.legal_cache:
+        if side not in self.valid_moves:
             self.valid_moves[side] = self.simulate_valid_moves(
                 self.pseudo_valid_moves(side),
                 side
             )
 
-        return self.legal_cache[side]
+        return self.valid_moves[side]
 
     def move_to_code(self, move):
         move = move.upper().strip().replace("N", "H")

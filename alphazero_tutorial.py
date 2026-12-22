@@ -14,6 +14,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 from tqdm import trange
 import random
+from collections import deque
+import os
 
 from chess import Chess
 
@@ -105,11 +107,19 @@ class Node:
     return best_child
 
   def get_ucb(self, child):
-    if child.visit_count == 0:
-      q_value = 0
-    else:
-      q_value = 1 - ((child.value_sum / child.visit_count) + 1) / 2
-    return q_value + self.args['C'] * (math.sqrt(self.visit_count) / (child.visit_count + 1)) * child.prior
+      if child.visit_count == 0:
+          q_value = 0
+      else:
+          q_value = -child.value_sum / child.visit_count
+
+      exploration = (
+          self.args['C']
+          * math.sqrt(self.visit_count)
+          / (child.visit_count + 1)
+          * child.prior
+      )
+
+      return q_value + exploration
 
   def expand(self, policy):
     for action, prob in enumerate(policy):
@@ -148,12 +158,20 @@ class MCTS:
         torch.tensor(self.game.get_encoded_state(state), device=self.model.device).unsqueeze(0)
     )
     policy = torch.softmax(policy, axis=1).squeeze(0).cpu().numpy()
-    policy = (1 - self.args['epsilon']) * policy + self.args['epsilon'] \
-      * np.random.dirichlet([self.args['alpha']] * self.game.action_size)
-
     valid_moves = self.game.get_valid_moves(state)
+    legal_indices = np.flatnonzero(valid_moves)
+
     policy *= valid_moves
     policy /= np.sum(policy)
+
+    noise = np.random.dirichlet(
+        [self.args['alpha']] * len(legal_indices)
+    )
+
+    policy[legal_indices] = (
+        (1 - self.args['epsilon']) * policy[legal_indices]
+        + self.args['epsilon'] * noise
+    )
     root.expand(policy)
 
     for search in range(self.args['num_searches']):
@@ -203,6 +221,7 @@ class AlphaZero:
     self.game = game
     self.args = args
     self.mcts = MCTS(game, args, model)
+    self.replay_buffer = deque(maxlen=self.args['buffer_size'])
 
   def selfPlay(self):
     memory = []
@@ -225,19 +244,22 @@ class AlphaZero:
       value, is_terminal = self.game.get_value_and_terminated(state, action)
 
       if is_terminal:
+        print(f"\nGame finished")
+        print(f"Result: {state.result}")
+        print(f"Moves: {len(memory)}")
+        print(f"Draw reason: {state.draw_reason}")
+
         returnMemory = []
         for hist_neutral_state, hist_action_probs, hist_player in memory:
           hist_outcome = value if hist_player == player else self.game.get_opponent_value(value)
           returnMemory.append((
               self.game.get_encoded_state(hist_neutral_state),
-              hist_action_probs,
+              hist_action_probs.astype(np.float32),
               hist_outcome
           ))
         return returnMemory
 
       player = self.game.get_opponent(player)
-
-
 
   def train(self, memory):
     random.shuffle(memory)
@@ -276,9 +298,25 @@ class AlphaZero:
       for selfPlay_iteration in trange(self.args['num_selfPlay_iteration']):
         memory += self.selfPlay()
 
+      values = np.array([sample[2] for sample in memory])
+      wins = np.sum(values == 1)
+      losses = np.sum(values == -1)
+      draws = np.sum(values == 0)
+      total = len(values)
+
+      print(f"\nIteration {iteration + 1}")
+      print(f"Total positions: {total}")
+      print(f"Winning positions: {wins} ({100 * wins / total:.1f}%)")
+      print(f"Losing positions: {losses} ({100 * losses / total:.1f}%)")
+      print(f"Drawn positions: {draws} ({100 * draws / total:.1f}%)")
+
+      self.replay_buffer.extend(memory)
+
+      training_memory = list(self.replay_buffer)
+      
       self.model.train()
       for epoch in trange(self.args['num_epochs']):
-        self.train(memory)
+        self.train(training_memory)
 
       torch.save(
           self.model.state_dict(),
@@ -290,127 +328,164 @@ class AlphaZero:
           f"optimizer_{iteration}.pt"
       )
 
-chess = Chess()
+      self.save_replay_buffer()
 
-assert torch.cuda.is_available(), "CUDA unavailable"
-device = torch.device('cuda')
-print(torch.cuda.get_device_name(0))
+  def save_replay_buffer(self):
+    states, policies, values = zip(*self.replay_buffer)
 
-model = ResNet(chess, 4, 64, device)
-# model.load_state_dict(torch.load('test.pt', map_location=device))
+    np.savez_compressed(
+        'replay_buffer.npz',
+        states=np.array(states, dtype=np.float32),
+        policies=np.array(policies, dtype=np.float32),
+        values=np.array(values, dtype=np.float32)
+    )
 
-optimizer = torch.optim.Adam(model.parameters(), lr=0.001, weight_decay=0.0001)
+  def load_replay_buffer(self):
+    if not os.path.exists('replay_buffer.npz'):
+        print("No previous replay buffer found")
+        return
 
-args = {
-    'C': 2,
-    'num_searches': 10,
-    'num_iterations': 1,
-    'num_selfPlay_iteration': 2,
-    'num_epochs': 1,
-    'batch_size': 64,
-    'temperature': 1.25,
-    'epsilon': 0.25,
-    'alpha': 0.3
-}
+    with np.load('replay_buffer.npz') as data:
+        self.replay_buffer.extend(
+            zip(
+                data['states'],
+                data['policies'],
+                data['values']
+            )
+        )
 
-state = chess.get_initial_state()
+    print(
+        f"Loaded {len(self.replay_buffer)} training positions"
+    )
 
-encoded = chess.get_encoded_state(state)
+def main():
+  chess = Chess()
 
-tensor = torch.tensor(
-    encoded, device=device
-).unsqueeze(0)
+  assert torch.cuda.is_available(), "CUDA unavailable"
+  device = torch.device('cuda')
+  print(torch.cuda.get_device_name(0))
 
-model.eval()
+  model = ResNet(chess, 4, 64, device)
+  model.load_state_dict(torch.load('test.pt', map_location=device))
 
-with torch.no_grad():
-    policy, value = model(tensor)
+  optimizer = torch.optim.Adam(model.parameters(), lr=0.001, weight_decay=0.0001)
+  optimizer.load_state_dict(torch.load('optimizer_0.pt', map_location=device))
 
-print("Device:", device)
-print("Input:", tensor.shape)
-print("Policy:", policy.shape)
-print("Value:", value.shape)
+  args = {
+      'C': 2,
+      'num_searches': 30,
+      'num_iterations': 15,
+      'num_selfPlay_iteration': 14,
+      'num_epochs': 2,
+      'batch_size': 64,
+      'temperature': 1.25,
+      'epsilon': 0.25,
+      'alpha': 0.3,
+      'buffer_size': 20000
+  }
 
-alphaZero = AlphaZero(model, optimizer, chess, args)
-alphaZero.learn()
+  state = chess.get_initial_state()
 
-torch.save(model.state_dict(), 'test.pt')
+  encoded = chess.get_encoded_state(state)
 
-chess = Chess()
+  tensor = torch.tensor(
+      encoded, device=device
+  ).unsqueeze(0)
 
-model = ResNet(chess, 4, 64, device)
+  model.eval()
 
-model.load_state_dict(
-    torch.load('test.pt', map_location=device)
-)
+  with torch.no_grad():
+      policy, value = model(tensor)
 
-model.eval()
+  print("Device:", device)
+  print("Input:", tensor.shape)
+  print("Policy:", policy.shape)
+  print("Value:", value.shape)
 
-test_args = {
-    'C' : 2,
-    'num_searches' : 50,
-    'epsilon' : 0,
-    'alpha' : 0.3
-}
+  alphaZero = AlphaZero(model, optimizer, chess, args)
+  alphaZero.load_replay_buffer()
+  alphaZero.learn()
 
-mcts = MCTS(chess, test_args, model)
+  torch.save(model.state_dict(), 'test.pt')
 
-state = chess.get_initial_state()
-human_side = 1
+if __name__ == '__main__':
+  main()
 
-model.eval()
+# chess = Chess()
 
-while True:
-  state.position_print0()
+# model = ResNet(chess, 4, 64, device)
 
-  player = state.player
-  valid_moves = chess.get_valid_moves(state)
+# model.load_state_dict(
+#     torch.load('test.pt', map_location=device)
+# )
 
-  if player == human_side:
-    move = input('Enter move: ')
-    code = state.move_to_code(move)
+# model.eval()
 
-    action = None
+# test_args = {
+#     'C' : 2,
+#     'num_searches' : 50,
+#     'epsilon' : 0,
+#     'alpha' : 0.3
+# }
 
-    for index in np.flatnonzero(valid_moves):
-      piece, i, j, move_index = chess.index_to_move(index)
+# mcts = MCTS(chess, test_args, model)
 
-      if piece == 0:
-        i += 1
+# state = chess.get_initial_state()
+# human_side = 1
 
-      if (piece, i, j, move_index) == code:
-        action = index
-        break
+# model.eval()
 
-    if action is None:
-      print('Illegal move')
-      continue
+# while True:
+#   state.position_print0()
 
-  else:
-    print('AI making move...')
+#   player = state.player
+#   valid_moves = chess.get_valid_moves(state)
 
-    action_probs = mcts.search(state)
-    action = np.argmax(action_probs)
+#   if player == human_side:
+#     move = input('Enter move: ')
+#     code = state.move_to_code(move)
 
-    piece, i, j, move_index = chess.index_to_move(action)
+#     action = None
 
-    if piece == 0:
-      i += 1
+#     for index in np.flatnonzero(valid_moves):
+#       piece, i, j, move_index = chess.index_to_move(index)
 
-    print('AI played: ', state.code_to_move(piece, i, j, move_index))
+#       if piece == 0:
+#         i += 1
 
-  state = chess.get_next_state(state, action, player)
+#       if (piece, i, j, move_index) == code:
+#         action = index
+#         break
 
-  value, terminated = chess.get_value_and_terminated(state, action)
+#     if action is None:
+#       print('Illegal move')
+#       continue
 
-  if terminated:
-    state.position_print0()
+#   else:
+#     print('AI making move...')
 
-    if state.result == 1:
-      print('White win')
-    elif state.result == -1:
-      print('Black win')
-    else:
-      print('Draw: ', state.draw_reason)
+#     action_probs = mcts.search(state)
+#     action = np.argmax(action_probs)
 
-    break
+#     piece, i, j, move_index = chess.index_to_move(action)
+
+#     if piece == 0:
+#       i += 1
+
+#     print('AI played: ', state.code_to_move(piece, i, j, move_index))
+
+#   state = chess.get_next_state(state, action, player)
+
+#   value, terminated = chess.get_value_and_terminated(state, action)
+
+#   if terminated:
+#     state.position_print0()
+
+#     if state.result == 1:
+#       print('White win')
+#     elif state.result == -1:
+#       print('Black win')
+#     else:
+#       print('Draw: ', state.draw_reason)
+
+#     break
