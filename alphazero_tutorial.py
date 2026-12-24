@@ -264,6 +264,10 @@ class AlphaZero:
   def train(self, memory):
     random.shuffle(memory)
     for batchIdx in range(0, len(memory), self.args['batch_size']):
+      total_policy_loss = 0
+      total_value_loss = 0
+      num_samples = 0
+
       sample = memory[batchIdx : batchIdx + self.args['batch_size']]
       state, policy_targets, value_targets = zip(*sample)
 
@@ -284,11 +288,20 @@ class AlphaZero:
       self.optimizer.zero_grad()
       loss.backward()
       self.optimizer.step()
-      print(
-        f"Policy loss: {policy_loss.item():.4f}, "
-        f"Value loss: {value_loss.item():.4f}, "
-        f"Total loss: {loss.item():.4f}"
-      )
+
+      n = len(sample)
+      total_policy_loss += policy_loss.item() * n
+      total_value_loss += value_loss.item() * n
+      num_samples += n
+
+    avg_policy = total_policy_loss / num_samples
+    avg_value = total_value_loss / num_samples
+
+    print(
+        f"Policy loss: {avg_policy:.4f}, "
+        f"Value loss: {avg_value:.4f}, "
+        f"Total loss: {avg_policy + avg_value:.4f}"
+    )
 
   def learn(self):
     for iteration in range(self.args['num_iterations']):
@@ -320,12 +333,12 @@ class AlphaZero:
 
       torch.save(
           self.model.state_dict(),
-          f"model_{iteration}.pt"
+          f"models/model_{iteration}.pt"
       )
 
       torch.save(
           self.optimizer.state_dict(),
-          f"optimizer_{iteration}.pt"
+          f"optimizers/optimizer.pt"
       )
 
       self.save_replay_buffer()
@@ -369,17 +382,17 @@ def main():
   model.load_state_dict(torch.load('test.pt', map_location=device))
 
   optimizer = torch.optim.Adam(model.parameters(), lr=0.001, weight_decay=0.0001)
-  optimizer.load_state_dict(torch.load('optimizer_0.pt', map_location=device))
+  optimizer.load_state_dict(torch.load('optimizers/optimizer.pt', map_location=device))
 
   args = {
       'C': 2,
-      'num_searches': 30,
-      'num_iterations': 15,
-      'num_selfPlay_iteration': 14,
-      'num_epochs': 2,
+      'num_searches': 50,
+      'num_iterations': 10,
+      'num_selfPlay_iteration': 8,
+      'num_epochs': 3,
       'batch_size': 64,
-      'temperature': 1.25,
-      'epsilon': 0.25,
+      'temperature': 1.5,
+      'epsilon': 0.30,
       'alpha': 0.3,
       'buffer_size': 20000
   }

@@ -1,8 +1,11 @@
+import pygame
+
 class Piece:
-    def __init__(self, i, j, side):
+    def __init__(self, i, j, side, visualize):
         self.i = i
         self.j = j
         self.side = side
+        self.visualize = visualize
 
     def __str__(self):
         return f"{self.show} at ({self.i}, {self.j})"
@@ -25,12 +28,15 @@ class Piece:
             return -1
 
 class Pawn(Piece): 
-    def __init__(self, i, j, side):
-        super().__init__(i, j, side)
+    def __init__(self, i, j, side, visualize):
+        super().__init__(i, j, side, visualize)
         self.valid_moves = [0] * 4
         self.attacking = ['x'] * 4
         self.abs = 1
         self.show = 'P'
+        if self.visualize:
+            self.white = pygame.image.load('icons/pawn-w.svg').convert()
+            self.black = pygame.image.load('icons/pawn-b.svg').convert()
 
     def valid_positions(self, board, check, king):
         self.valid_moves = [0] * 4
@@ -89,12 +95,15 @@ class Pawn(Piece):
         return new_check, prevent_mate
 
 class Rook(Piece):
-    def __init__(self, i, j, side):
-        super().__init__(i, j, side)
+    def __init__(self, i, j, side, visualize):
+        super().__init__(i, j, side, visualize)
         self.valid_moves = [0] * 14
         self.attacking = ['x'] * 14
         self.abs = 2
         self.show = 'R'
+        if self.visualize:
+            self.white = pygame.image.load('icons/rook-w.svg').convert()
+            self.black = pygame.image.load('icons/rook-b.svg').convert()
 
     def check_side(self, valid_moves, useX, useY, checked, board, king, check, attacking):
         new_check = []
@@ -227,12 +236,15 @@ class Rook(Piece):
         return new_check, prevent_mate
 
 class Knight(Piece):
-    def __init__(self, i, j, side):
-        super().__init__(i, j, side)
+    def __init__(self, i, j, side, visualize):
+        super().__init__(i, j, side, visualize)
         self.valid_moves = [0] * 8
         self.attacking = ['x'] * 8
         self.abs = 3
         self.show = 'H'
+        if self.visualize:
+            self.white = pygame.image.load('icons/knight-w.svg').convert()
+            self.black = pygame.image.load('icons/knight-b.svg').convert()
 
     def valid_positions(self, board, check, king):
         self.valid_moves = [0] * 8
@@ -260,12 +272,15 @@ class Knight(Piece):
         return new_check, prevent_mate
 
 class Bishop(Piece):
-    def __init__(self, i, j, side):
-        super().__init__(i, j, side)
+    def __init__(self, i, j, side, visualize):
+        super().__init__(i, j, side, visualize)
         self.valid_moves = [0] * 13
         self.attacking = ['x'] * 13
         self.abs = 4
         self.show = 'B'
+        if self.visualize:
+            self.white = pygame.image.load('icons/bishop-w.svg').convert()
+            self.black = pygame.image.load('icons/bishop-b.svg').convert()        
 
     def check_side(self, valid_moves, useX, useY, checked, board, king, check, attacking):
         increment = 0
@@ -300,10 +315,16 @@ class Bishop(Piece):
                     valid_moves[checked + increment] = -1
                     attacking[checked + increment] = (self.i + useX * self.side * (increment+1)) * 8 + (self.j + useY * self.side * (increment+1))
         increment += 1
+
         if self.i + useX * self.side * increment == king.i and self.j + useY * self.side * increment == king.j:
-            if self.valid_position(self.i + useX * self.side * (increment+1), self.j + useY * self.side * (increment+1)):
-                valid_moves[checked + increment + 1] = -1
-                attacking[checked + increment + 1] = (self.i + useX * self.side * (increment + 1)) + (self.j + useY * self.side * (increment + 1))
+
+            i = self.i + useX * self.side * (increment + 1)
+            j = self.j + useY * self.side * (increment + 1)
+
+            if self.valid_position(i, j):
+                valid_moves[checked + increment] = -1
+                attacking[checked + increment] = i * 8 + j
+
             new_check.append(self.i * 8 + self.j)
 
         for i in range(1, increment):
@@ -383,12 +404,15 @@ class Bishop(Piece):
         return new_check, prevent_mate
 
 class Queen(Piece):
-    def __init__(self, i, j, side):
-        super().__init__(i, j, side)
+    def __init__(self, i, j, side, visualize):
+        super().__init__(i, j, side, visualize)
         self.valid_moves = [0] * 14 + [0] * 13
         self.attacking = ['x'] * 14 + ['x'] * 13
         self.abs = 5
         self.show = 'Q'
+        if self.visualize:
+            self.white = pygame.image.load('icons/queen-w.svg').convert()
+            self.black = pygame.image.load('icons/queen-b.svg').convert()
 
     def valid_positions(self, board, check, king):
         self.valid_moves = [0] * 14 + [0] * 13
@@ -396,8 +420,8 @@ class Queen(Piece):
         new_check = []
         prevent_mate = False
         
-        rook = Rook(self.i, self.j, self.side)
-        bishop = Bishop(self.i, self.j, self.side)
+        rook = Rook(self.i, self.j, self.side, self.visualize)
+        bishop = Bishop(self.i, self.j, self.side, self.visualize)
 
         self.valid_moves[:14], self.attacking[:14], nc, pm = rook.valid_positions_public(board, check, king)
         if nc:
@@ -413,12 +437,15 @@ class Queen(Piece):
         return new_check, prevent_mate
 
 class King(Piece):
-    def __init__(self, i, j, side):
-        super().__init__(i, j, side)
+    def __init__(self, i, j, side, visualize):
+        super().__init__(i, j, side, visualize)
         self.valid_moves = [0] * 8
         self.attacking = ['x'] * 8
         self.abs = 6
         self.show = 'K'
+        if self.visualize:
+            self.white = pygame.image.load('icons/king-w.svg').convert()
+            self.black = pygame.image.load('icons/king-b.svg').convert()
 
     def valid_positions(self, board, pieces):
         self.valid_moves = [0] * 8

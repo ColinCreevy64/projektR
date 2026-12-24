@@ -1,9 +1,11 @@
 import numpy as np
 from copy import deepcopy
+import pygame
+
 import pieces as P
 
 class Chess:
-    def __init__(self, auto_claim_draws=True):
+    def __init__(self, auto_claim_draws=True, visualize=False):
         self.board0 = [0] * 64
         self.board1 = [0] * 64
         self.player = 1
@@ -27,6 +29,10 @@ class Chess:
         self.action_size = sum ((8 * width * rows) for rows, width in [(6,16),(8,14),(8,8),(8,13),(8,27),(8,10)])
         self.valid_moves = {}
 
+        self.visualize = visualize
+        if visualize:
+            self.board = pygame.image.load('icons/board.svg').convert()
+
     PROMOTIONS = (5, 2, 4, 3)  # queen, rook, bishop, knight
     PROMOTION_NAMES = "QRBH"
 
@@ -35,70 +41,70 @@ class Chess:
 
         # pjesaci
         for i in range(8):
-            pawn = P.Pawn(1, i, -1)
+            pawn = P.Pawn(1, i, -1, self.visualize)
             self.pieces.append(pawn)
             self.board0[8 + i] = pawn.side * pawn.abs
             self.board1[55 - i] = -1 * pawn.side * pawn.abs
 
-            pawn = P.Pawn(6, i, 1)
+            pawn = P.Pawn(6, i, 1, self.visualize)
             self.pieces.append(pawn)
             self.board0[48 + i] = pawn.side * pawn.abs
             self.board1[15 - i] = -1 * pawn.side * pawn.abs
 
         # kule
         for i in [0, 7]:
-            rook = P.Rook(0, i, -1)
+            rook = P.Rook(0, i, -1, self.visualize)
             self.pieces.append(rook)
             self.board0[i] = rook.side * rook.abs
             self.board1[63 - i] = -1 * rook.side * rook.abs
 
-            rook = P.Rook(7, i, 1)
+            rook = P.Rook(7, i, 1, self.visualize)
             self.pieces.append(rook)
             self.board0[56 + i] = rook.side * rook.abs
             self.board1[7 - i] = -1 * rook.side * rook.abs
 
         # konji
         for i in [1, 6]:
-            knight = P.Knight(0, i, -1)
+            knight = P.Knight(0, i, -1, self.visualize)
             self.pieces.append(knight)
             self.board0[i] = knight.side * knight.abs
             self.board1[63 - i] = -1 * knight.side * knight.abs
 
-            knight = P.Knight(7, i, 1)
+            knight = P.Knight(7, i, 1, self.visualize)
             self.pieces.append(knight)
             self.board0[56 + i] = knight.side * knight.abs
             self.board1[7 - i] = -1 * knight.side * knight.abs      
 
         # lovci
         for i in [2, 5]:
-            bishop = P.Bishop(0, i, -1)
+            bishop = P.Bishop(0, i, -1, self.visualize)
             self.pieces.append(bishop)
             self.board0[i] = bishop.side * bishop.abs
             self.board1[63 - i] = -1 * bishop.side * bishop.abs
 
-            bishop = P.Bishop(7, i, 1)
+            bishop = P.Bishop(7, i, 1, self.visualize)
             self.pieces.append(bishop)
             self.board0[56 + i] = bishop.side * bishop.abs
             self.board1[7 - i] = -1 * bishop.side * bishop.abs
 
         # kraljice
-        queen = P.Queen(0, 3, -1)
+        queen = P.Queen(0, 3, -1, self.visualize)
         self.pieces.append(queen)
         self.board0[3] = queen.side * queen.abs
         self.board1[60] = -1 * queen.side * queen.abs
 
-        queen = P.Queen(7, 3, 1)
+        queen = P.Queen(7, 3, 1, self.visualize)
         self.pieces.append(queen)
         self.board0[59] = queen.side * queen.abs
         self.board1[4] = -1 * queen.side * queen.abs
 
         # kralj
-        king = P.King(0, 4, -1)
+        king = P.King(0, 4, -1, self.visualize)
         self.pieces.append(king)
         self.board0[4] = king.side * king.abs
         self.board1[59] = -1 * king.side * king.abs
 
-        king = P.King(7, 4, 1)
+        king = P.King(7, 4, 1, self.visualize)
         self.pieces.append(king)
         self.board0[60] = king.side * king.abs
         self.board1[3] = -1 * king.side * king.abs
@@ -580,7 +586,7 @@ class Chess:
             rook.i, rook.j = divmod(b, 8)
         if promotion:
             cls = {5:P.Queen, 2:P.Rook, 4:P.Bishop, 3:P.Knight}[promotion]
-            self.pieces[self.pieces.index(p)] = cls(*divmod(t, 8), player_side)
+            self.pieces[self.pieces.index(p)] = cls(*divmod(t, 8), player_side, self.visualize)
         else:
             p.i, p.j = divmod(t, 8)
         self.board0[:] = board
@@ -722,6 +728,32 @@ class Chess:
         )
 
         return np.stack(planes).astype(np.float32)
+
+    def visualize_position(self, screen, pieces, white_main):
+        screen.blit(pygame.transform.scale(self.board, (screen.get_size)))
+        square = screen.get_width() / 8
+
+        for piece in pieces:
+            if piece.abs == 1:
+                i = piece.i + 1
+            else:
+                i = piece.i
+            j = piece.j
+
+            position = (i * square, j * square)
+            
+            if white_main:
+                if piece.side == 1:
+                    screen.blit(piece.white, position)
+                else:
+                    screen.blit(pygame.transform.flip(piece.black, False, True), position)
+            else:
+                if piece.side == 1:
+                    screen.blit(pygame.transform.flip(piece.black, False, True), position)
+                else:
+                    screen.blit(piece.black, position)         
+
+        pygame.display.flip()       
 
 if __name__ == '__main__':
     chess=Chess()

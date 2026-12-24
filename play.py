@@ -121,7 +121,7 @@ wins, losses, draws = play_model_v_model(
     'model2.pt',
     args2,
     False,
-    True
+    False
 )
 
 score = (wins + 0.5 * draws) / (wins + losses + draws)
